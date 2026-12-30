@@ -396,11 +396,9 @@
 (() => {
   'use strict';
 
-  /* =========================================================
-     👇 PASTE YOUR SUPABASE URL & ANON/PUBLISHABLE KEY HERE 👇
-     ========================================================= */
-  const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
-  const SUPABASE_ANON_KEY = 'YOUR_ANON_OR_PUBLISHABLE_KEY';
+  
+  const SUPABASE_URL = 'https://vhptinuowjxlgdrnwsfz.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_E41CTj4E5SrSI-QYm3v7uQ_bz8muvt2';
   const sb = (window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_PROJECT_ID'))
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
