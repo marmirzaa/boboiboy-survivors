@@ -1,0 +1,2152 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>BoBoiBoy Survivors: 3-Tier Elemental Edition</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+/* Fix banner slightly lower so it never covers the timer */
+  #banner { top: 98px; max-width: 92vw; white-space: normal; text-align: center; }
+
+  /* Smooth mobile touch lock (stops pull-to-refresh & accidental zoom) */
+  html, body { overscroll-behavior: none; -webkit-touch-callout: none; }
+  canvas { touch-action: none; }
+
+  /* Auth modal styling */
+  .auth-form { display: flex; flex-direction: column; gap: 10px; max-width: 340px; margin: 0 auto 12px; text-align: left; }
+  .auth-input {
+    width: 100%; padding: 11px 13px; border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,0.22); background: rgba(10,13,24,0.92);
+    color: #fff; font-size: 0.95rem; user-select: text; -webkit-user-select: text;
+  }
+  .auth-status { font-size: 0.82rem; min-height: 1.2em; color: #ffe066; text-align: center; }
+
+  /* Responsive Phone Layout */
+  @media (max-width: 720px) {
+    .hud-top { gap: 4px; }
+    .hp-bar { width: 126px; height: 13px; }
+    .pill { padding: 3px 7px; font-size: 0.72rem; }
+    #timer { font-size: 0.95rem; padding: 3px 9px; }
+    #eraBadge { font-size: 0.62rem; }
+    .slot { width: 30px; height: 30px; font-size: 0.88rem; }
+    .slots { max-width: 180px; gap: 3px; }
+    .char-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .elem-btn { min-width: 94px; padding: 5px 7px; font-size: 0.7rem; }
+    .modal-card { padding: 14px; }
+    .choice-list { grid-template-columns: 1fr; }
+  }
+<style>
+  :root {
+    --bg: #141722;
+    --panel: rgba(18, 22, 36, 0.96);
+    --gold: #ffcb3c;
+    --orange: #ff7a18;
+    --cyan: #38d6ff;
+    --purple: #b366ff;
+    --red: #ff4b5c;
+    --green: #45e082;
+    --text: #f7f9ff;
+    --muted: #aab3cc;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start; padding: 16px 14px 28px;
+    background: radial-gradient(circle at 50% 15%, rgba(255,90,30,0.24), rgba(10,12,20,0.94));
+    backdrop-filter: blur(6px); z-index: 20; overflow-y: auto;
+  }
+  .overlay.centered { justify-content: center; }
+  .hidden { display: none !important; }
+
+  .logo {
+    font-size: clamp(1.85rem, 4.5vw, 3.1rem); font-weight: 900; letter-spacing: 1px;
+    text-transform: uppercase; text-align: center; margin: 2px 0 2px;
+    background: linear-gradient(180deg, #ffe97a 0%, #ff8c1a 55%, #ff3b1a 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 5px 14px rgba(255, 80, 20, 0.5));
+  }
+  .subtitle { margin: 0 0 10px; color: #ffd99a; font-weight: 600; font-size: 0.9rem; text-align: center; }
+
+  .top-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 10px; }
+  .coin-pill {
+    background: rgba(255,203,60,0.16); border: 1.5px solid var(--gold);
+    border-radius: 99px; padding: 6px 16px; font-weight: 900; color: var(--gold); font-size: 0.92rem;
+  }
+
+  .stage-bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 10px; }
+  .stage-btn {
+    background: rgba(34,40,62,0.9); border: 2px solid rgba(255,255,255,0.15); color: #d8e0f5;
+    border-radius: 12px; padding: 6px 14px; font-weight: 800; font-size: 0.8rem; cursor: pointer;
+    transition: transform .12s, border-color .12s;
+  }
+  .stage-btn.active { border-color: var(--cyan); color: #fff; background: rgba(28,74,98,0.95); }
+
+  /* BoBoiBoy Starting Elemental Selector */
+  .elem-box {
+    width: 100%; max-width: 1080px; background: rgba(26,30,48,0.92);
+    border: 2px solid rgba(255,203,60,0.55); border-radius: 16px;
+    padding: 10px 12px; margin-bottom: 12px; text-align: center;
+  }
+  .elem-title { font-size: 0.8rem; font-weight: 900; color: var(--gold); letter-spacing: 0.6px; margin-bottom: 8px; text-transform: uppercase; }
+  .elem-row { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; }
+  .elem-btn {
+    background: rgba(16,20,34,0.92); border: 2px solid rgba(255,255,255,0.15); color: #e8eeff;
+    border-radius: 12px; padding: 6px 11px; cursor: pointer; font-weight: 800; font-size: 0.76rem;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 112px;
+    transition: transform .12s, border-color .12s, box-shadow .12s;
+  }
+  .elem-btn:hover { transform: translateY(-2px); }
+  .elem-btn.active { border-color: var(--gold); box-shadow: 0 0 16px rgba(255,203,60,0.38); background: rgba(58,44,24,0.95); }
+  .elem-chain { font-size: 0.62rem; color: var(--cyan); font-weight: 700; }
+
+  .char-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px; width: 100%; max-width: 1080px; margin-bottom: 14px;
+  }
+  .char-card {
+    background: linear-gradient(180deg, rgba(38,44,68,0.95), rgba(22,26,42,0.95));
+    border: 2px solid rgba(255,255,255,0.12); border-radius: 15px;
+    padding: 10px; cursor: pointer; transition: transform .15s, border-color .15s;
+    display: flex; flex-direction: column; gap: 4px; position: relative;
+  }
+  .char-card:hover { transform: translateY(-3px); border-color: rgba(255,203,60,0.6); }
+  .char-card.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(255,203,60,0.28), 0 10px 24px rgba(0,0,0,0.4);
+    background: linear-gradient(180deg, rgba(72,54,32,0.96), rgba(30,26,42,0.96));
+  }
+  .char-card.locked { opacity: 0.82; border-style: dashed; }
+  .char-head { display: flex; align-items: center; gap: 9px; }
+  .char-preview {
+    width: 54px; height: 54px; border-radius: 12px; background: rgba(0,0,0,0.32);
+    border: 2px solid rgba(255,255,255,0.22); flex-shrink: 0;
+  }
+  .char-name { font-weight: 900; font-size: 0.96rem; }
+  .char-weapon { font-size: 0.72rem; color: var(--gold); font-weight: 700; }
+  .char-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.28; }
+  .char-evo { font-size: 0.68rem; color: var(--cyan); font-weight: 700; margin-top: auto; }
+  .lock-tag {
+    position: absolute; top: 8px; right: 8px; background: #2c2038; border: 1px solid var(--gold);
+    color: var(--gold); font-size: 0.66rem; font-weight: 900; border-radius: 8px; padding: 2px 7px;
+  }
+
+  .btn {
+    border: none; border-radius: 14px; padding: 12px 34px; cursor: pointer;
+    font-size: 1.02rem; font-weight: 900; letter-spacing: 0.6px; text-transform: uppercase;
+    background: linear-gradient(180deg, #ffd447, #ff7a18); color: #1a1204;
+    box-shadow: 0 5px 0 #b84a00, 0 10px 22px rgba(0,0,0,0.45);
+    transition: transform .1s, box-shadow .1s;
+  }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b84a00; }
+  .btn.secondary { background: linear-gradient(180deg, #4b567a, #2c334d); color: #fff; box-shadow: 0 5px 0 #181c2c; padding: 10px 20px; font-size: 0.88rem; }
+  .btn.shop { background: linear-gradient(180deg, #7be088, #28a75a); color: #072212; box-shadow: 0 5px 0 #166634; padding: 10px 20px; font-size: 0.88rem; }
+  .row-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .hint { margin-top: 10px; color: var(--muted); font-size: 0.78rem; text-align: center; }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; padding: 10px 14px; display: flex; flex-direction: column; justify-content: space-between; }
+  .xp-wrap { position: fixed; top: 0; left: 0; right: 0; height: 11px; background: rgba(10,12,20,0.85); border-bottom: 1px solid rgba(255,255,255,0.16); z-index: 12; }
+  #xpFill { height: 100%; width: 0%; background: linear-gradient(90deg, #38d6ff, #ffe04a, #ff7a18); transition: width .12s ease-out; }
+  .hud-top { margin-top: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .hud-left, .hud-right { display: flex; flex-direction: column; gap: 6px; }
+  .hud-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .pill {
+    background: rgba(15,18,30,0.82); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px; padding: 4px 10px; font-size: 0.82rem; font-weight: 800;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  #formBadge { color: #ffe066; border-color: rgba(255,203,60,0.45); }
+  #timer {
+    background: rgba(15,18,30,0.86); border: 1px solid rgba(255,203,60,0.45);
+    border-radius: 12px; padding: 4px 14px; font-size: 1.15rem; font-weight: 900;
+    color: var(--gold); text-align: center; letter-spacing: 1px;
+  }
+  #eraBadge { font-size: 0.7rem; text-align: center; color: #ffcf87; font-weight: 700; margin-top: 2px; }
+  .hp-bar { width: 185px; height: 15px; border-radius: 99px; background: rgba(15,18,30,0.88); border: 1px solid rgba(255,255,255,0.22); overflow: hidden; position: relative; }
+  #hpFill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff3b52, #ff8b4a); transition: width .1s; }
+  #hpText { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.68rem; font-weight: 900; text-shadow: 0 1px 3px #000; }
+  .icon-btn {
+    pointer-events: auto; cursor: pointer; background: rgba(20,24,40,0.85);
+    border: 1px solid rgba(255,255,255,0.22); color: #fff; border-radius: 10px;
+    width: 34px; height: 34px; font-size: 0.95rem; display: grid; place-items: center;
+  }
+  .slots { display: flex; gap: 5px; flex-wrap: wrap; max-width: 380px; }
+  .slot {
+    width: 38px; height: 38px; border-radius: 9px; background: rgba(15,18,30,0.84);
+    border: 1.5px solid rgba(255,255,255,0.22); position: relative;
+    display: grid; place-items: center; font-size: 1.05rem;
+  }
+  .slot.tier2 { border-color: #38d6ff; box-shadow: 0 0 10px rgba(56,214,255,0.5); }
+  .slot.tier3 { border-color: #ffcb3c; box-shadow: 0 0 14px rgba(255,203,60,0.85); background: rgba(70,42,14,0.88); }
+  .slot .lv { position: absolute; bottom: -2px; right: 2px; font-size: 0.6rem; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+  .slot .evo-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); border: 1px solid #000; animation: pulseDot .8s infinite alternate; }
+  @keyframes pulseDot { from { transform: scale(0.8); } to { transform: scale(1.3); } }
+
+  /* Boss Bar */
+  #bossWrap { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(500px, 86vw); z-index: 12; pointer-events: none; text-align: center; }
+  #bossName { font-weight: 900; font-size: 0.9rem; color: #ffdf80; text-shadow: 0 2px 4px #000; margin-bottom: 4px; }
+  .boss-bar { height: 15px; border-radius: 99px; background: rgba(15,10,20,0.9); border: 2px solid #ffcb3c; overflow: hidden; box-shadow: 0 0 18px rgba(255,80,80,0.45); }
+  #bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff2e4c, #ff8f2e); }
+
+  #banner {
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, rgba(255,100,20,0.95), transparent);
+    padding: 7px 42px; font-weight: 900; font-size: 0.98rem; letter-spacing: 0.7px;
+    color: #fff; text-shadow: 0 2px 5px #000; z-index: 15; pointer-events: none; white-space: nowrap;
+  }
+
+  /* Modals */
+  .modal-card {
+    background: var(--panel); border: 2px solid rgba(255,203,60,0.65); border-radius: 20px;
+    padding: 20px; width: 100%; max-width: 760px; text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+  }
+  .modal-title { margin: 0 0 5px; font-size: 1.55rem; font-weight: 900; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; }
+  .modal-sub { margin: 0 0 14px; color: var(--muted); font-size: 0.88rem; }
+  .choice-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 11px; }
+  .choice {
+    background: linear-gradient(180deg, rgba(44,50,76,0.95), rgba(24,28,44,0.95));
+    border: 2px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 13px;
+    cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 6px;
+    transition: transform .13s, border-color .13s;
+  }
+  .choice:hover { transform: translateY(-4px); border-color: var(--gold); }
+  .choice.evo {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(102,54,18,0.96), rgba(44,24,46,0.96));
+    box-shadow: 0 0 22px rgba(255,203,60,0.42);
+  }
+  .choice-top { display: flex; align-items: center; gap: 9px; }
+  .choice-icon { width: 40px; height: 40px; border-radius: 11px; background: rgba(0,0,0,0.32); display: grid; place-items: center; font-size: 1.45rem; flex-shrink: 0; }
+  .choice-name { font-weight: 900; font-size: 0.94rem; }
+  .choice-tag { font-size: 0.68rem; font-weight: 800; color: var(--cyan); text-transform: uppercase; }
+  .choice.evo .choice-tag { color: var(--gold); }
+  .choice-desc { font-size: 0.78rem; color: #d7deef; line-height: 1.32; }
+  .choice-key { font-size: 0.68rem; color: var(--muted); margin-top: auto; }
+
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .shop-item { background: rgba(34,40,62,0.95); border: 1.5px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+  .shop-item .sh-top { display: flex; justify-content: space-between; align-items: center; }
+  .shop-item .sh-name { font-weight: 900; font-size: 0.92rem; }
+  .shop-item .sh-lv { font-size: 0.72rem; color: var(--cyan); font-weight: 800; }
+  .shop-item .sh-desc { font-size: 0.75rem; color: var(--muted); }
+  .buy-btn { margin-top: auto; border: none; border-radius: 10px; padding: 7px 10px; font-weight: 900; cursor: pointer; background: var(--gold); color: #1a1204; font-size: 0.8rem; }
+  .buy-btn:disabled { background: #3a4058; color: #8c95b0; cursor: not-allowed; }
+
+  .chest-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 11px; margin: 12px 0 18px; }
+  .chest-item { width: 124px; background: rgba(34,40,62,0.95); border: 2px solid var(--gold); border-radius: 14px; padding: 10px; text-align: center; animation: popIn .35s cubic-bezier(.2,1.5,.4,1) both; }
+  .chest-item.evo { background: linear-gradient(180deg, #6b3f0e, #2f1b38); box-shadow: 0 0 22px rgba(255,203,60,0.65); }
+  .chest-item .ico { font-size: 2rem; margin-bottom: 4px; }
+  .chest-item .nm { font-size: 0.78rem; font-weight: 900; color: #fff; }
+  .chest-item .ds { font-size: 0.68rem; color: #ffd97d; margin-top: 2px; }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.4) rotate(-8deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 16px; text-align: left; }
+  .stat-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 12px; font-size: 0.86rem; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div class="xp-wrap hidden" id="xpWrap"><div id="xpFill"></div></div>
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-left">
+      <div class="hud-row">
+        <div class="hp-bar"><div id="hpFill"></div><div id="hpText">100/100</div></div>
+        <div class="pill">LV <span id="lvVal">1</span></div>
+        <div class="pill hidden" id="formBadge">Petir</div>
+      </div>
+      <div class="slots" id="weaponSlots"></div>
+      <div class="slots" id="passiveSlots"></div>
+    </div>
+    <div>
+      <div id="timer">00:00</div>
+      <div id="eraBadge">Original Series</div>
+    </div>
+    <div class="hud-right" style="align-items:flex-end;">
+      <div class="hud-row">
+        <div class="pill">💀 <span id="killsVal">0</span></div>
+        <div class="pill">🪙 <span id="coinsVal">0</span></div>
+        <button class="icon-btn" id="muteBtn" title="Mute / Unmute">🔊</button>
+        <button class="icon-btn" id="pauseBtn" title="Pause">⏸</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="bossWrap" class="hidden">
+  <div id="bossName">BOSS</div>
+  <div class="boss-bar"><div id="bossFill"></div></div>
+</div>
+<div id="banner" class="hidden"></div>
+
+<!-- Title / Character Select -->
+<div id="startScreen" class="overlay">
+  <h1 class="logo">BoBoiBoy Survivors</h1>
+  <p class="subtitle">3-Tier Elemental Evolution • Unlimited Upgrades • All 10 Galaxy Villains</p>
+  <div class="top-meta">
+    <div class="coin-pill">🪙 <span id="bankCoins">0</span> Koko Coins</div>
+    <button class="btn shop" id="openShopBtn">☕ Tok Aba's Shop</button>
+    <button class="btn secondary" id="openAuthBtn">☁️ <span id="acctLabel">Sign In</span></button>
+  </div>
+  <div class="stage-bar" id="stageBar"></div>
+
+  <!-- BoBoiBoy Starting Element Picker -->
+  <div class="elem-box" id="elemBox">
+    <div class="elem-title">⚡ Choose BoBoiBoy's Starting Elemental (Tier 1 → Lv.5 Tier 2 → Lv.10 Tier 3!)</div>
+    <div class="elem-row" id="elemRow"></div>
+  </div>
+
+  <div class="char-grid" id="charGrid"></div>
+  <div class="row-btns"><button class="btn" id="startBtn">Play Now</button></div>
+  <p class="hint">Move: <b>WASD / Arrows / Drag</b> • Unlimited Upgrades on ALL weapons & artifacts • Chests trigger Evolutions & Fusions • Pause: <b>P / Esc</b></p>
+</div>
+
+<!-- Tok Aba's Kokotiam Shop (UNLIMITED permanent upgrades!) -->
+<div id="shopModal" class="overlay centered hidden">
+  <div class="modal-card">
+    <h2 class="modal-title">☕ Tok Aba's Kokotiam</h2>
+    <p class="modal-sub">Unlimited permanent upgrades & Galaxy hero unlocks • Bank: <b style="color:var(--gold)">🪙 <span id="shopCoins">0</span></b></p>
+    <div class="shop-grid" id="shopGrid"></div>
+    <button class="btn secondary" id="closeShopBtn">Back to Heroes</button>
+  </div>
+</div>
+
+<!-- Level Up -->
+<div id="levelModal" class="overlay centered hidden">
+  <div class="modal-card">
+    <h2 class="modal-title" id="levelTitle">Level Up!</h2>
+    <p class="modal-sub">All weapons & artifacts upgrade infinitely • Evolve at <b>Lv.5 (Tier 2)</b> & <b>Lv.10 (Tier 3)</b>!</p>
+    <div class="choice-list" id="choiceList"></div>
+  </div>
+</div>
+
+<!-- Treasure Chest -->
+<div id="chestModal" class="overlay centered hidden">
+  <div class="modal-card">
+    <h2 class="modal-title" id="chestTitle">Power Sphera Chest!</h2>
+    <p class="modal-sub">Random artifacts, unlimited upgrades & evolutions unlocked!</p>
+    <div class="chest-items" id="chestItems"></div>
+    <button class="btn" id="chestCloseBtn">Awesome!</button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pauseModal" class="overlay centered hidden">
+  <div class="modal-card" style="max-width:480px;">
+    <h2 class="modal-title">Paused</h2>
+    <p class="modal-sub"><b>Elemental Fusions (both Lv.5+):</b> Blaze+Ice=<b>FrostFire</b> • Earth+Ice=<b>Glacier</b> • Lightning+Solar=<b>Supra</b> • Thorn+Solar=<b>Sori</b> • Lightning+Earth=<b>Gentar</b> • Lightning+Thorn=<b>Rimba</b></p>
+    <div class="row-btns">
+      <button class="btn" id="resumeBtn">Resume</button>
+      <button class="btn secondary" id="quitBtn">Quit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Supabase Cloud Account Modal -->
+<div id="authModal" class="overlay centered hidden">
+  <div class="modal-card" style="max-width:410px;">
+    <h2 class="modal-title">☁️ Cloud Account</h2>
+    <p class="modal-sub" id="authSub">Sign up or sign in to sync your Koko Coins on PC &amp; Mobile!</p>
+    <div id="authFormWrap" class="auth-form">
+      <input class="auth-input" id="authName" type="text" placeholder="Hero Name (for Sign Up)" maxlength="20" />
+      <input class="auth-input" id="authEmail" type="email" placeholder="Email address" />
+      <input class="auth-input" id="authPass" type="password" placeholder="Password (min 6 chars)" />
+      <div class="row-btns">
+        <button class="btn" id="loginBtn" style="padding:10px 22px;font-size:.9rem;">Sign In</button>
+        <button class="btn shop" id="signupBtn">Sign Up</button>
+      </div>
+    </div>
+    <div id="authLoggedWrap" class="hidden" style="margin-bottom:12px;">
+      <p style="margin:6px 0 12px;color:#45e082;font-weight:800;">Signed in as <span id="loggedEmail"></span></p>
+      <div class="row-btns">
+        <button class="btn shop" id="syncNowBtn">🔄 Sync Now</button>
+        <button class="btn secondary" id="logoutBtn">Log Out</button>
+      </div>
+    </div>
+    <div class="auth-status" id="authStatus"></div>
+    <button class="btn secondary" id="closeAuthBtn" style="margin-top:10px;">Close</button>
+  </div>
+</div>
+
+<!-- End Screen -->
+<div id="endModal" class="overlay centered hidden">
+  <div class="modal-card" style="max-width:460px;">
+    <h2 class="modal-title" id="endTitle">Game Over</h2>
+    <p class="modal-sub" id="endSub"></p>
+    <div class="stats-grid" id="endStats"></div>
+    <div class="row-btns">
+      <button class="btn hidden" id="endlessBtn">Keep Playing</button>
+      <button class="btn" id="retryBtn">Play Again</button>
+      <button class="btn secondary" id="menuBtn">Characters</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     SAVE DATA (Unlimited upgrades in Tok Aba's Shop!)
+     ========================================================= */
+  const SAVE_KEY = 'boboiboy_survivors_v3';
+  const defaultSave = () => ({
+    coins: 0,
+    unlocked: ['boboiboy', 'gopal', 'yaya', 'ying', 'fang', 'adudu'],
+    upgrades: { might: 0, hp: 0, speed: 0, cd: 0, luck: 0, magnet: 0 }
+  });
+  let save = defaultSave();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      save = { ...defaultSave(), ...parsed, upgrades: { ...defaultSave().upgrades, ...(parsed.upgrades || {}) } };
+    }
+  } catch {}
+  const SUPABASE_URL = 'https://vhptinuowjxlgdrnwsfz.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_E41CTj4E5SrSI-QYm3v7uQ_bz8muvt2';
+  const sb = (window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_PROJECT_ID'))
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+  let sbUser = null;
+  let sbTimer = null;
+
+  async function pushSaveToCloud() {
+    if (!sb || !sbUser) return;
+    try {
+      const displayName = sbUser.user_metadata?.display_name || sbUser.email?.split('@')[0] || 'Hero';
+      await sb.from('player_saves').upsert({
+        user_id: sbUser.id,
+        display_name: displayName,
+        save_data: save,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+    } catch (err) { console.warn('Cloud save failed:', err); }
+  }
+
+  async function pullSaveFromCloud() {
+    if (!sb || !sbUser) return;
+    const { data, error } = await sb
+      .from('player_saves')
+      .select('save_data')
+      .eq('user_id', sbUser.id)
+      .maybeSingle();
+    if (error) { console.warn('Cloud load error:', error); return; }
+    if (data && data.save_data && typeof data.save_data.coins === 'number') {
+      // Merge: keep whichever save has MORE coins so you never lose progress!
+      const localCoins = save.coins || 0;
+      const cloudSave = data.save_data;
+      const mergedUpgrades = { ...defaultSave().upgrades };
+      for (const k of Object.keys(mergedUpgrades)) {
+        mergedUpgrades[k] = Math.max(save.upgrades[k] || 0, cloudSave.upgrades?.[k] || 0);
+      }
+      const mergedUnlocked = [...new Set([...save.unlocked, ...(cloudSave.unlocked || [])])];
+      save = {
+        coins: Math.max(localCoins, cloudSave.coins || 0),
+        unlocked: mergedUnlocked,
+        upgrades: mergedUpgrades
+      };
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+    }
+    await pushSaveToCloud();
+    buildCharGrid();
+    // --- Supabase Auth Modal Controls ---
+  function refreshAuthUI() {
+    const lbl = document.getElementById('acctLabel');
+    const fw = document.getElementById('authFormWrap');
+    const lw = document.getElementById('authLoggedWrap');
+    if (sbUser) {
+      const name = sbUser.user_metadata?.display_name || sbUser.email?.split('@')[0] || 'Hero';
+      lbl.textContent = name;
+      document.getElementById('loggedEmail').textContent = `${name} (${sbUser.email})`;
+      fw.classList.add('hidden'); lw.classList.remove('hidden');
+    } else {
+      lbl.textContent = 'Sign In';
+      fw.classList.remove('hidden'); lw.classList.add('hidden');
+    }
+  }
+  const setAuthMsg = (m, col = '#ffe066') => {
+    const el = document.getElementById('authStatus');
+    el.style.color = col; el.textContent = m;
+  };
+
+  document.getElementById('openAuthBtn').onclick = () => {
+    AudioFX.unlock(); refreshAuthUI();
+    setAuthMsg(sb ? '' : 'Paste your Supabase URL & anon key in index.html first!', '#ff922b');
+    document.getElementById('authModal').classList.remove('hidden');
+  };
+  document.getElementById('closeAuthBtn').onclick = () => document.getElementById('authModal').classList.add('hidden');
+
+  document.getElementById('signupBtn').onclick = async () => {
+    if (!sb) return setAuthMsg('Supabase keys missing in index.html!', '#ff4b5c');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value;
+    const display_name = document.getElementById('authName').value.trim() || email.split('@')[0];
+    if (!email || password.length < 6) return setAuthMsg('Enter email & password (6+ chars).', '#ff922b');
+    setAuthMsg('Creating account...');
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name } } });
+    if (error) return setAuthMsg(error.message, '#ff4b5c');
+    sbUser = data.user;
+    if (data.session) {
+      await pullSaveFromCloud(); refreshAuthUI();
+      setAuthMsg('Account created & coins synced! 🎉', '#45e082');
+    } else {
+      setAuthMsg('Check your email to confirm, then Sign In!', '#45e082');
+    }
+  };
+
+  document.getElementById('loginBtn').onclick = async () => {
+    if (!sb) return setAuthMsg('Supabase keys missing in index.html!', '#ff4b5c');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value;
+    if (!email || !password) return setAuthMsg('Enter your email & password.', '#ff922b');
+    setAuthMsg('Signing in...');
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return setAuthMsg(error.message, '#ff4b5c');
+    sbUser = data.user;
+    await pullSaveFromCloud(); refreshAuthUI();
+    setAuthMsg(`Welcome back! Synced 🪙 ${save.coins} coins!`, '#45e082');
+  };
+
+  document.getElementById('syncNowBtn').onclick = async () => {
+    setAuthMsg('Syncing...'); await pullSaveFromCloud();
+    setAuthMsg(`Synced! 🪙 ${save.coins} coins saved.`, '#45e082');
+  };
+
+  document.getElementById('logoutBtn').onclick = async () => {
+    if (sb) await sb.auth.signOut();
+    sbUser = null; refreshAuthUI(); setAuthMsg('Logged out.', '#aab3cc');
+  };
+
+  // Auto-restore login session when the page loads!
+  if (sb) {
+    sb.auth.getSession().then(async ({ data }) => {
+      if (data?.session?.user) { sbUser = data.session.user; await pullSaveFromCloud(); refreshAuthUI(); }
+    });
+  }
+  }
+
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+    if (sb && sbUser) {
+      clearTimeout(sbTimer);
+      sbTimer = setTimeout(pushSaveToCloud, 600);
+    }
+  }
+
+  const SHOP_UPGRADES = [
+    { id: 'might',  name: 'Koko Power',        icon: '💥', desc: '+8% Base Might per rank (∞)',  base: 40 },
+    { id: 'hp',     name: "Tok Aba's Special", icon: '☕', desc: '+18 Max HP per rank (∞)',      base: 35 },
+    { id: 'speed',  name: 'Swift Sneakers',    icon: '👟', desc: '+6% Move Speed per rank (∞)',  base: 40 },
+    { id: 'cd',     name: 'Watch Tune-Up',     icon: '⌚', desc: '-4% Cooldown per rank (∞)',    base: 55 },
+    { id: 'luck',   name: 'Lucky Cattus',      icon: '🐱', desc: '+12% Luck & Chest Odds (∞)',   base: 45 },
+    { id: 'magnet', name: 'Ochobot Boost',     icon: '⚪', desc: '+20% XP Magnet Range (∞)',     base: 35 }
+  ];
+
+  /* =========================================================
+     AUDIO ENGINE
+     ========================================================= */
+  const AudioFX = {
+    ctx: null, muted: false, lastGem: 0, gemStreak: 0,
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    },
+    tone(freq, dur = 0.08, type = 'sine', vol = 0.055, slide = 0) {
+      if (this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur);
+    },
+    zap()     { this.tone(720 + Math.random() * 180, 0.07, 'sawtooth', 0.028, -380); },
+    fire()    { this.tone(240 + Math.random() * 50, 0.1, 'sawtooth', 0.03, -140); },
+    slash()   { this.tone(540, 0.06, 'triangle', 0.038, -300); },
+    whip()    { this.tone(360, 0.09, 'triangle', 0.038, 240); },
+    gravity() { this.tone(135, 0.18, 'sine', 0.058, -60); },
+    wind()    { this.tone(320, 0.16, 'sine', 0.035, 190); },
+    food()    { this.tone(520, 0.09, 'sine', 0.045, 220); },
+    gem() {
+      const now = performance.now();
+      this.gemStreak = (now - this.lastGem < 360) ? Math.min(10, this.gemStreak + 1) : 0;
+      this.lastGem = now;
+      this.tone(480 + this.gemStreak * 55, 0.065, 'sine', 0.04, 110);
+    },
+    levelUp() { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.tone(f, 0.15, 'triangle', 0.065), i * 65)); },
+    chest()   { [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 0.2, 'triangle', 0.075), i * 75)); },
+    boss()    { [180, 140, 110].forEach((f, i) => setTimeout(() => this.tone(f, 0.28, 'sawtooth', 0.065, -30), i * 180)); },
+    hurt()    { this.tone(150, 0.14, 'square', 0.055, -90); },
+    evo()     { [392, 523, 659, 784, 1046, 1568].forEach((f, i) => setTimeout(() => this.tone(f, 0.24, 'triangle', 0.08), i * 65)); }
+  };
+
+  /* =========================================================
+     STAGES & 7 BOBOIBOY ELEMENTAL STARTERS (3 TIERS EACH!)
+     ========================================================= */
+  const STAGES = [
+    { id: 'rintis',  name: 'Rintis Island', bg: '#1e3024', gridA: 'rgba(255,255,255,0.03)', gridB: 'rgba(0,0,0,0.06)', dot: 'rgba(255,215,100,0.11)' },
+    { id: 'tapops',  name: 'TAPOPS Station', bg: '#172033', gridA: 'rgba(80,200,255,0.04)', gridB: 'rgba(0,0,0,0.10)', dot: 'rgba(56,214,255,0.18)' },
+    { id: 'rimbara', name: 'Rimbara Jungle', bg: '#142922', gridA: 'rgba(110,255,160,0.04)', gridB: 'rgba(0,0,0,0.08)', dot: 'rgba(110,255,140,0.18)' }
+  ];
+
+  // BoBoiBoy's 7 Elementals & their full Tier 1 -> Tier 2 -> Tier 3 outfit + weapon chains
+  const ELEMENTS = [
+    { id: 'lightning', label: 'Petir',  ico: '⚡', t1: 'lightning', t2: 'halilintar', t3: 'voltra',    chain: 'Petir → Halilintar → Voltra',    color: '#ffe14a' },
+    { id: 'wind',      label: 'Angin',  ico: '🌪️', t1: 'wind',      t2: 'taufan',     t3: 'beliung',   chain: 'Angin → Taufan → Beliung',       color: '#38b6ff' },
+    { id: 'earth',     label: 'Tanah',  ico: '🪨', t1: 'earth',     t2: 'gempa',      t3: 'kristal',   chain: 'Tanah → Gempa → Kristal',        color: '#f59f00' },
+    { id: 'fire',      label: 'Api',    ico: '🔥', t1: 'fire',      t2: 'blaze',      t3: 'supernova', chain: 'Api → Blaze → Supernova',        color: '#ff5722' },
+    { id: 'ice',       label: 'Air',    ico: '❄️', t1: 'ice',       t2: 'ais',        t3: 'blizzard',  chain: 'Air → Ais → Blizzard',           color: '#6ee7ff' },
+    { id: 'thorn',     label: 'Daun',   ico: '🌿', t1: 'thorn',     t2: 'duri',       t3: 'balak',     chain: 'Daun → Duri → Balak',            color: '#57e36f' },
+    { id: 'solar',     label: 'Cahaya', ico: '☀️', t1: 'solar',     t2: 'cahaya_s',   t3: 'gamma',     chain: 'Cahaya → Solar → Gamma',         color: '#fff282' }
+  ];
+
+  // BoBoiBoy chibi outfit palettes matching the reference sprites!
+  const FORM_COLORS = {
+    default:    { cap: '#ff6400', jacket: '#ff7b12', pants: '#4d4a2d', acc: '#ffe14a', crest: '#ffe14a', eye: '#1a1a1a', aura: null },
+    lightning:  { cap: '#2b2b30', jacket: '#3b3b42', pants: '#232329', acc: '#ffe14a', crest: '#ffe14a', eye: '#1a1a1a', aura: null },
+    halilintar: { cap: '#26262a', jacket: '#c92a2a', pants: '#2b2b30', acc: '#ff3b3b', crest: '#ff3b3b', eye: '#ff2b2b', aura: '#ff3b3b', blades: true },
+    voltra:     { cap: '#121218', jacket: '#ff2e4c', pants: '#1a1a22', acc: '#ffe64a', crest: '#ffe64a', eye: '#ffe64a', aura: '#ffe64a', blades: true },
+
+    wind:       { cap: '#1c539e', jacket: '#2272d9', pants: '#1a355e', acc: '#ffffff', crest: '#ffe14a', eye: '#1a1a1a', aura: null },
+    taufan:     { cap: '#1d4ea8', jacket: '#2563eb', pants: '#1e3a8a', acc: '#e0f2fe', crest: '#ffd43b', eye: '#1d4ed8', aura: '#58d4ff' },
+    beliung:    { cap: '#0b2545', jacket: '#38bdf8', pants: '#134074', acc: '#ffffff', crest: '#7df9ff', eye: '#7df9ff', aura: '#7df9ff' },
+
+    earth:      { cap: '#52341c', jacket: '#9e622b', pants: '#3b2b1f', acc: '#ffd43b', crest: '#ffd43b', eye: '#1a1a1a', aura: null },
+    gempa:      { cap: '#29292d', jacket: '#2b2b30', pants: '#222226', acc: '#ffaa22', crest: '#ffe14a', eye: '#f59f00', aura: '#ffaa22' },
+    kristal:    { cap: '#1b1d33', jacket: '#6741d9', pants: '#2c1f4d', acc: '#ffd43b', crest: '#a5f3ff', eye: '#ffd43b', aura: '#d0bfff' },
+
+    fire:       { cap: '#b52b14', jacket: '#e8590c', pants: '#2e1e19', acc: '#ffd43b', crest: '#ffd43b', eye: '#1a1a1a', aura: null },
+    blaze:      { cap: '#ff4800', jacket: '#ff7b00', pants: '#261816', acc: '#ffe64a', crest: '#ff3b3b', eye: '#ff5722', aura: '#ff6a24' },
+    supernova:  { cap: '#4f0b0b', jacket: '#ff2e2e', pants: '#1f0d0d', acc: '#fff3a1', crest: '#fff3a1', eye: '#ffe14a', aura: '#ffaa00' },
+
+    ice:        { cap: '#1c7ed6', jacket: '#4dabf7', pants: '#183654', acc: '#e7f5ff', crest: '#a5f3ff', eye: '#1a1a1a', aura: null },
+    ais:        { cap: '#0c8599', jacket: '#22b8cf', pants: '#103b4f', acc: '#ffffff', crest: '#99e9f2', eye: '#0c8599', aura: '#66e3ff' },
+    blizzard:   { cap: '#0b4f6c', jacket: '#a5f3ff', pants: '#14445c', acc: '#ffffff', crest: '#e0ffff', eye: '#38d6ff', aura: '#b5f7ff' },
+
+    thorn:      { cap: '#2b8a3e', jacket: '#40c057', pants: '#233b28', acc: '#d8f5a2', crest: '#ffe066', eye: '#1a1a1a', aura: null },
+    duri:       { cap: '#1e6b2d', jacket: '#2f9e44', pants: '#1d2b1f', acc: '#a9e34b', crest: '#ffe066', eye: '#2f9e44', aura: '#57e36f' },
+    balak:      { cap: '#3b281c', jacket: '#5c940d', pants: '#2b1e14', acc: '#c0eb75', crest: '#ffd43b', eye: '#8ce99a', aura: '#94d82d' },
+
+    solar:      { cap: '#d99b00', jacket: '#fcc419', pants: '#40341a', acc: '#ffffff', crest: '#fff3bf', eye: '#1a1a1a', aura: null },
+    cahaya_s:   { cap: '#f5f5f5', jacket: '#ffd43b', pants: '#e6e6e6', acc: '#ff922b', crest: '#ffe066', eye: '#ff922b', aura: '#fff08a' },
+    gamma:      { cap: '#1a1a22', jacket: '#ffffff', pants: '#2b2b36', acc: '#ffd43b', crest: '#70f3ff', eye: '#ff922b', aura: '#fff3a1' }
+  };
+
+  const CHARACTERS = [
+    {
+      id: 'boboiboy', name: 'BoBoiBoy', icon: '⚡', color: '#ff8a1e',
+      weapon: 'lightning', hp: 118, speed: 230, might: 1.0, area: 1.0, cd: 0.90, armor: 0, luck: 1.0, count: 0,
+      desc: 'Pick ANY of 7 elements! Watch his outfit evolve T1 → T2 → T3!',
+      evoHint: 'Lv.5 → Tier 2 • Lv.10 → Tier 3 + Fusions!'
+    },
+    {
+      id: 'gopal', name: 'Gopal', icon: '🍔', color: '#42b862',
+      weapon: 'molecular', hp: 135, speed: 210, might: 1.0, area: 1.05, cd: 1.0, armor: 1, luck: 1.35, count: 0,
+      desc: 'Molecular Ray turns foes into healing food! +35% Luck',
+      evoHint: 'Molecular → Banquet (Lv.5) → Grand Feast (Lv.10)'
+    },
+    {
+      id: 'yaya', name: 'Yaya', icon: '🌸', color: '#ff5ea8',
+      weapon: 'gravity', hp: 138, speed: 218, might: 1.15, area: 1.25, cd: 1.0, armor: 1, luck: 1.0, count: 0,
+      desc: 'Super Strength & Gravity! +25% Area, +15% Might',
+      evoHint: 'Gravity → Max Gravity (Lv.5) → Zero-G Nova (Lv.10)'
+    },
+    {
+      id: 'ying', name: 'Ying', icon: '⏱️', color: '#2ea8ff',
+      weapon: 'time', hp: 105, speed: 268, might: 0.98, area: 1.0, cd: 0.85, armor: 0, luck: 1.05, count: 0,
+      desc: 'Time Manipulation: blazing Speed & -15% Cooldown!',
+      evoHint: 'Time → 1000 Steps (Lv.5) → Chrono Blitz (Lv.10)'
+    },
+    {
+      id: 'fang', name: 'Fang', icon: '🐯', color: '#8f4dff',
+      weapon: 'shadow', hp: 115, speed: 234, might: 1.1, area: 1.0, cd: 0.98, armor: 0, luck: 1.0, count: 1,
+      desc: 'Shadow Manipulation: +1 Summon & +10% Might',
+      evoHint: 'Tiger → Dragon (Lv.5) → Shadow Emperor (Lv.10)'
+    },
+    {
+      id: 'adudu', name: 'Adu Du & Probe', icon: '🤖', color: '#50c84b',
+      weapon: 'probe', hp: 145, speed: 208, might: 1.05, area: 1.0, cd: 0.95, armor: 3, luck: 1.05, count: 0,
+      desc: 'Green cube alien + saucer Probe drone! +3 Armor',
+      evoHint: 'Probe → Super Probe (Lv.5) → Mega Probe (Lv.10)'
+    },
+    {
+      id: 'kaizo', name: 'Captain Kaizo', icon: '⚔️', color: '#e63946', cost: 280,
+      weapon: 'sword', hp: 132, speed: 238, might: 1.25, area: 1.12, cd: 0.9, armor: 2, luck: 1.0, count: 0,
+      desc: 'Crimson Energy Mask commander! +25% Might, +2 Armor',
+      evoHint: 'Energy Sword → Overdrive (Lv.5) → Rebel Storm (Lv.10)'
+    },
+    {
+      id: 'saishielda', name: 'Sai & Shielda', icon: '🛡️', color: '#00a8e8', cost: 360,
+      weapon: 'shield', hp: 158, speed: 218, might: 1.05, area: 1.18, cd: 0.95, armor: 4, luck: 1.1, count: 1,
+      desc: 'TAPOPS twin defenders: orbiting Shields & +4 Armor!',
+      evoHint: 'Shield → Fortress (Lv.5) → Aegis Wall (Lv.10)'
+    }
+  ];
+
+  /* =========================================================
+     WEAPONS: Tier 1 -> Tier 2 (Lv.5) -> Tier 3 (Lv.10) + Fusions!
+     All weapons ALSO upgrade infinitely past Lv.10!
+     ========================================================= */
+  const WEAPONS = {
+    // --- LIGHTNING CHAIN: Petir -> Halilintar -> Voltra ---
+    lightning:  { name: 'Petir (Lightning)',  icon: '⚡', desc: 'Fast chaining lightning zaps',            baseDmg: 22, baseCd: 0.92, color: '#ffe14a', tier: 1, family: 'zap', evoTo: 'halilintar', evoLv: 5 },
+    halilintar: { name: 'Halilintar (T2)',    icon: '🔴', desc: 'Twin red lightning blades & storms!',     baseDmg: 42, baseCd: 0.68, color: '#ff3b52', tier: 2, family: 'zap', evoTo: 'voltra',     evoLv: 10 },
+    voltra:     { name: 'Voltra (T3)',        icon: '⛈️', desc: 'MAX TIER! Blazing hyper-volt storm!',     baseDmg: 74, baseCd: 0.44, color: '#ffe64a', tier: 3, family: 'zap' },
+
+    // --- WIND CHAIN: Angin -> Taufan -> Beliung ---
+    wind:       { name: 'Angin (Wind)',       icon: '💨', desc: 'Swirling wind gust pulls enemies in',     baseDmg: 19, baseCd: 1.38, color: '#58d4ff', tier: 1, family: 'wind', evoTo: 'taufan',  evoLv: 5 },
+    taufan:     { name: 'Taufan (T2)',        icon: '🌪️', desc: 'Twin roaring Cyclone tornadoes!',         baseDmg: 38, baseCd: 1.05, color: '#2596ff', tier: 2, family: 'wind', evoTo: 'beliung', evoLv: 10 },
+    beliung:    { name: 'Beliung (T3)',       icon: '🌀', desc: 'MAX TIER! Colossal hurricane vortex!',    baseDmg: 68, baseCd: 0.72, color: '#7df9ff', tier: 3, family: 'wind' },
+
+    // --- EARTH CHAIN: Tanah -> Gempa -> Kristal ---
+    earth:      { name: 'Tanah (Earth)',      icon: '🪨', desc: 'Radial rock tremors & knockback',         baseDmg: 27, baseCd: 1.55, color: '#d09b63', tier: 1, family: 'earth', evoTo: 'gempa',   evoLv: 5 },
+    gempa:      { name: 'Gempa (T2)',         icon: '🌋', desc: 'Massive twin Earthquake shockwaves!',     baseDmg: 52, baseCd: 1.15, color: '#ffaa22', tier: 2, family: 'earth', evoTo: 'kristal', evoLv: 10 },
+    kristal:    { name: 'Kristal (T3)',       icon: '💎', desc: 'MAX TIER! Shattering crystal nova rings!',baseDmg: 86, baseCd: 0.85, color: '#c8a2ff', tier: 3, family: 'earth' },
+
+    // --- FIRE CHAIN: Api -> Blaze -> Supernova ---
+    fire:       { name: 'Api (Fire)',         icon: '🔥', desc: 'Exploding blazing fireballs',             baseDmg: 28, baseCd: 1.28, color: '#ff6a24', tier: 1, family: 'fire', evoTo: 'blaze',     evoLv: 5 },
+    blaze:      { name: 'Blaze (T2)',         icon: '☄️', desc: 'Triple meteor blaze explosions!',         baseDmg: 52, baseCd: 0.92, color: '#ff4800', tier: 2, family: 'fire', evoTo: 'supernova', evoLv: 10 },
+    supernova:  { name: 'Supernova (T3)',     icon: '💥', desc: 'MAX TIER! Star-shattering fire barrage!', baseDmg: 88, baseCd: 0.62, color: '#ffdc40', tier: 3, family: 'fire' },
+
+    // --- ICE CHAIN: Air -> Ais -> Blizzard ---
+    ice:        { name: 'Air (Water)',        icon: '💧', desc: 'Piercing water/ice bolts + slow',         baseDmg: 21, baseCd: 1.10, color: '#6ee7ff', tier: 1, family: 'ice', evoTo: 'ais',      evoLv: 5 },
+    ais:        { name: 'Ais (T2)',           icon: '❄️', desc: 'Freezing faceted ice crystal fan!',       baseDmg: 42, baseCd: 0.82, color: '#22b8cf', tier: 2, family: 'ice', evoTo: 'blizzard', evoLv: 10 },
+    blizzard:   { name: 'Blizzard (T3)',      icon: '🌨️', desc: 'MAX TIER! Absolute-zero shattering storm!',baseDmg: 74, baseCd: 0.56, color: '#b5f7ff', tier: 3, family: 'ice' },
+
+    // --- THORN CHAIN: Daun -> Duri -> Balak ---
+    thorn:      { name: 'Daun (Leaf)',        icon: '🍃', desc: 'Snapping green leaf vines lash foes',     baseDmg: 24, baseCd: 1.06, color: '#57e36f', tier: 1, family: 'thorn', evoTo: 'duri',  evoLv: 5 },
+    duri:       { name: 'Duri (T2)',          icon: '🌿', desc: 'Long thorny whipping jungle vines!',      baseDmg: 46, baseCd: 0.78, color: '#2f9e44', tier: 2, family: 'thorn', evoTo: 'balak', evoLv: 10 },
+    balak:      { name: 'Balak (T3)',         icon: '🌲', desc: 'MAX TIER! Giant timber-root devastation!',baseDmg: 78, baseCd: 0.52, color: '#94d82d', tier: 3, family: 'thorn' },
+
+    // --- SOLAR CHAIN: Cahaya -> Solar -> Gamma ---
+    solar:      { name: 'Cahaya (Light)',     icon: '✨', desc: 'Piercing golden light beam',              baseDmg: 34, baseCd: 1.65, color: '#fff08a', tier: 1, family: 'solar', evoTo: 'cahaya_s', evoLv: 5 },
+    cahaya_s:   { name: 'Solar (T2)',         icon: '☀️', desc: 'Twin blazing Solar devastation beams!',   baseDmg: 62, baseCd: 1.18, color: '#ffd43b', tier: 2, family: 'solar', evoTo: 'gamma',    evoLv: 10 },
+    gamma:      { name: 'Gamma (T3)',         icon: '🌟', desc: 'MAX TIER! Hyper-nova gamma ray prism!',   baseDmg: 105,baseCd: 0.80, color: '#70f3ff', tier: 3, family: 'solar' },
+
+    // --- FRIEND SIGNATURE 3-TIER CHAINS ---
+    molecular:  { name: 'Molecular Ray',      icon: '🍩', desc: 'Turns foes into edible healing snacks!',  baseDmg: 24, baseCd: 1.10, color: '#7dff9a', tier: 1, family: 'mol', evoTo: 'banquet',    evoLv: 5 },
+    banquet:    { name: 'Banquet Beam (T2)',  icon: '🍛', desc: 'Triple rainbow beams spawning feasts!',   baseDmg: 46, baseCd: 0.76, color: '#45e082', tier: 2, family: 'mol', evoTo: 'grandfeast', evoLv: 10 },
+    grandfeast: { name: 'Grand Feast (T3)',   icon: '🍗', desc: 'MAX TIER! Non-stop snack barrage!',       baseDmg: 78, baseCd: 0.48, color: '#ffe04a', tier: 3, family: 'mol' },
+
+    gravity:    { name: 'Gravity Pulse',      icon: '🟣', desc: 'Crushing pink gravity field + slow',      baseDmg: 24, baseCd: 1.48, color: '#ff70b8', tier: 1, family: 'grav', evoTo: 'maxgravity', evoLv: 5 },
+    maxgravity: { name: 'Max Gravity (T2)',   icon: '🌀', desc: 'Enormous crushing gravity vortex!',       baseDmg: 52, baseCd: 1.06, color: '#ff4da6', tier: 2, family: 'grav', evoTo: 'zerog',      evoLv: 10 },
+    zerog:      { name: 'Zero-G Nova (T3)',   icon: '🌸', desc: 'MAX TIER! Screen-shaking pink nova!',     baseDmg: 90, baseCd: 0.76, color: '#ffd4e8', tier: 3, family: 'grav' },
+
+    time:          { name: 'Time Blade',      icon: '⏳', desc: 'Rapid forward & backward slashes',        baseDmg: 20, baseCd: 0.72, color: '#45c7ff', tier: 1, family: 'time', evoTo: 'thousandsteps', evoLv: 5 },
+    thousandsteps: { name: '1000 Steps (T2)', icon: '⚡', desc: '360° spinning time-blade flurry!',        baseDmg: 38, baseCd: 0.44, color: '#38d6ff', tier: 2, family: 'time', evoTo: 'chrono',        evoLv: 10 },
+    chrono:        { name: 'Chrono Blitz (T3)',icon:'🕐', desc: 'MAX TIER! Relentless clock-slice storm!', baseDmg: 66, baseCd: 0.28, color: '#9cf6ff', tier: 3, family: 'time' },
+
+    shadow:       { name: 'Shadow Tiger',     icon: '🐯', desc: 'Homing shadow beasts hunt foes',          baseDmg: 25, baseCd: 1.32, color: '#b47aff', tier: 1, family: 'shadow', evoTo: 'shadowdragon', evoLv: 5 },
+    shadowdragon: { name: 'Shadow Dragon (T2)',icon:'🐉', desc: 'Serpentine giant homing dragons!',        baseDmg: 54, baseCd: 0.96, color: '#9b5de5', tier: 2, family: 'shadow', evoTo: 'shadowemp',    evoLv: 10 },
+    shadowemp:    { name: 'Shadow Emperor (T3)',icon:'👑',desc: 'MAX TIER! Pack of colossal dragons!',     baseDmg: 92, baseCd: 0.68, color: '#d8b6ff', tier: 3, family: 'shadow' },
+
+    probe:      { name: 'Probe Blaster',      icon: '🤖', desc: 'Saucer Probe hovers & fires lasers',      baseDmg: 19, baseCd: 0.74, color: '#e47dff', tier: 1, family: 'probe', evoTo: 'superprobe', evoLv: 5 },
+    superprobe: { name: 'Super Probe (T2)',   icon: '🛸', desc: 'Twin lasers + explosive missiles!',       baseDmg: 40, baseCd: 0.50, color: '#c04dff', tier: 2, family: 'probe', evoTo: 'megaprobe',  evoLv: 10 },
+    megaprobe:  { name: 'Mega Probe (T3)',    icon: '👾', desc: 'MAX TIER! Quad lasers & homing rockets!', baseDmg: 72, baseCd: 0.34, color: '#ff70e0', tier: 3, family: 'probe' },
+
+    sword:      { name: 'Energy Sword',       icon: '⚔️', desc: 'Wide crimson blade arcs (Kaizo!)',       baseDmg: 32, baseCd: 0.94, color: '#ff4757', tier: 1, family: 'sword', evoTo: 'overdrive',  evoLv: 5 },
+    overdrive:  { name: 'Overdrive (T2)',     icon: '🔥', desc: 'Spinning red-gold blade storm!',          baseDmg: 58, baseCd: 0.66, color: '#ff3858', tier: 2, family: 'sword', evoTo: 'rebelstorm', evoLv: 10 },
+    rebelstorm: { name: 'Rebel Storm (T3)',   icon: '🗡️', desc: 'MAX TIER! Endless crimson tempest!',      baseDmg: 96, baseCd: 0.42, color: '#ffe14a', tier: 3, family: 'sword' },
+
+    shield:     { name: 'Power Shield',       icon: '🛡️', desc: 'Orbiting boomerang shields',              baseDmg: 24, baseCd: 1.20, color: '#38d6ff', tier: 1, family: 'shield', evoTo: 'fortress', evoLv: 5 },
+    fortress:   { name: 'Fortress (T2)',      icon: '🏰', desc: 'Trio of homing Power Shields!',           baseDmg: 48, baseCd: 0.80, color: '#47f0ff', tier: 2, family: 'shield', evoTo: 'aegis',    evoLv: 10 },
+    aegis:      { name: 'Aegis Wall (T3)',    icon: '🔰', desc: 'MAX TIER! Storm of golden shields!',      baseDmg: 82, baseCd: 0.50, color: '#ffba08', tier: 3, family: 'shield' },
+
+    // --- ELEMENTAL FUSIONS (also upgradeable forever!) ---
+    frostfire:  { name: 'FrostFire',          icon: '💠', desc: 'FUSION! Exploding ice-fire barrages',     baseDmg: 68, baseCd: 0.68, color: '#7df9ff', tier: 3, family: 'frostfire', fusion: true },
+    glacier:    { name: 'Glacier',            icon: '🧊', desc: 'FUSION! Colossal ice-quake spikes',       baseDmg: 76, baseCd: 0.92, color: '#a5f3ff', tier: 3, family: 'glacier',   fusion: true },
+    supra:      { name: 'Supra',              icon: '🌠', desc: 'FUSION! Twin lightning-solar lasers',     baseDmg: 88, baseCd: 0.78, color: '#fff3a1', tier: 3, family: 'supra',     fusion: true },
+    sori:       { name: 'Sori',               icon: '🌻', desc: 'FUSION! Solar-charged golden vines',      baseDmg: 74, baseCd: 0.72, color: '#a7ff4f', tier: 3, family: 'sori',      fusion: true },
+    gentar:     { name: 'Gentar',             icon: '🔨', desc: 'FUSION! Thunder-quake lightning slams',   baseDmg: 84, baseCd: 0.86, color: '#ffdc40', tier: 3, family: 'gentar',    fusion: true },
+    rimba:      { name: 'Rimba',              icon: '⚡', desc: 'FUSION! Electrified jungle thorn storm',  baseDmg: 72, baseCd: 0.62, color: '#3cff9d', tier: 3, family: 'rimba',     fusion: true }
+  };
+
+  const PASSIVES = {
+    watch:   { name: 'Power Watch',    icon: '⌚', desc: '-7% Cooldown / lv (∞)' },
+    choc:    { name: 'Hot Chocolate',  icon: '☕', desc: '+22 Max HP & heal / lv (∞)' },
+    biscuit: { name: "Yaya's Biscuit", icon: '🍪', desc: '+14% Might damage / lv (∞)' },
+    carrot:  { name: 'Carrot Donut',   icon: '🥕', desc: '+1 Proj every 2 lvls & +10% Spd (∞)' },
+    motobot: { name: 'MotoBot',        icon: '🏍️', desc: '+9% Move Speed / lv (∞)' },
+    dashbot: { name: 'DashBot',        icon: '💨', desc: '+8% Haste & +5% Speed / lv (∞)' },
+    bellbot: { name: 'BellBot',        icon: '🔔', desc: '+12% Attack Area / lv (∞)' },
+    eggabot: { name: 'EggaBot',        icon: '🥚', desc: '+2 Armor dmg reduction / lv (∞)' },
+    ochobot: { name: 'Ochobot',        icon: '⚪', desc: '+30% XP Magnet range / lv (∞)' },
+    cattus:  { name: 'Cattus',         icon: '🐱', desc: '+16% Luck & Chest odds / lv (∞)' },
+    databot: { name: 'DataBot',        icon: '💾', desc: '+12% XP & +5% Crit / lv (∞)' }
+  };
+
+  // Elemental Fusion recipes (combine any two matching weapon families at Lv.5+)
+  const FUSION_RECIPES = [
+    { famA: 'fire',  famB: 'ice',   result: 'frostfire', label: 'FrostFire Fusion!' },
+    { famA: 'earth', famB: 'ice',   result: 'glacier',   label: 'Glacier Fusion!' },
+    { famA: 'zap',   famB: 'solar', result: 'supra',     label: 'Supra Fusion!' },
+    { famA: 'thorn', famB: 'solar', result: 'sori',      label: 'Sori Fusion!' },
+    { famA: 'zap',   famB: 'earth', result: 'gentar',    label: 'Gentar Fusion!' },
+    { famA: 'zap',   famB: 'thorn', result: 'rimba',     label: 'Rimba Fusion!' }
+  ];
+
+  // ALL 10 VILLAINS FROM YOUR REFERENCE CHART!
+  const BOSS_LIST = [
+    { at: 60,  id: 'probe',      name: 'Probe (Saucer Mode)',      hp: 1100, spd: 96,  r: 32, pattern: 'ring' },
+    { at: 120, id: 'adudu',      name: 'Adu Du',                   hp: 1750, spd: 104, r: 30, pattern: 'laser' },
+    { at: 180, id: 'ejojo',      name: 'Ejo Jo',                   hp: 2500, spd: 112, r: 33, pattern: 'laser' },
+    { at: 240, id: 'separo',     name: 'Captain Separo',           hp: 3400, spd: 102, r: 35, pattern: 'ring' },
+    { at: 300, id: 'jugglenaut', name: 'Jugglenaut',               hp: 4300, spd: 116, r: 36, pattern: 'juggle' },
+    { at: 360, id: 'borara',     name: 'Bora Ra (Black Hole!)',    hp: 5600, spd: 106, r: 38, pattern: 'vortex' },
+    { at: 420, id: 'reramos',    name: 'Reramos',                  hp: 6900, spd: 118, r: 38, pattern: 'ring' },
+    { at: 480, id: 'vargoba',    name: 'Captain Vargoba',          hp: 8400, spd: 110, r: 40, pattern: 'vortex' },
+    { at: 540, id: 'kirana',     name: "Kira'na",                  hp: 10200,spd: 128, r: 36, pattern: 'retakka' },
+    { at: 600, id: 'retakka',    name: "Retak'ka (Final Boss!)",  hp: 13500,spd: 122, r: 43, pattern: 'retakka', final: true }
+  ];
+
+  /* =========================================================
+     CANVAS & GAME STATE
+     ========================================================= */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let selectedCharId = 'boboiboy';
+  let selectedElementId = 'lightning';
+  let selectedStageId = 'rintis';
+  let state = 'menu';
+  let lastTime = 0;
+  let game = null;
+
+  function freshGame(charId, stageId, elemId) {
+    const c = CHARACTERS.find(x => x.id === charId) || CHARACTERS[0];
+    const stg = STAGES.find(x => x.id === stageId) || STAGES[0];
+    const startWeapon = c.id === 'boboiboy' ? elemId : c.weapon;
+    const maxHp = c.hp + save.upgrades.hp * 18;
+    return {
+      char: c, stage: stg,
+      boboiboyForm: startWeapon,
+      time: 0, kills: 0, coins: 0,
+      endless: false, victoryDone: false,
+      spawnTimer: 0, chestTimer: 44,
+      bossIndex: 0, bannerTimer: 0, shake: 0,
+      camX: 0, camY: 0,
+      probe: { x: 44, y: -26, ang: 0 },
+      player: {
+        x: 0, y: 0, r: 16, facingX: 1, facingY: 0, moving: false,
+        hp: maxHp, maxHp, xp: 0, xpNeed: 18, level: 1,
+        invuln: 0, hitFlash: 0, bob: 0
+      },
+      weapons: [{ id: startWeapon, lv: 1, cd: 0.1 }],
+      passives: [],
+      enemies: [], projs: [], beams: [], whips: [], rings: [], tornadoes: [],
+      gems: [], pickups: [], chests: [], particles: [], texts: [], enemyProjs: [], bosses: []
+    };
+  }
+
+  function getPassiveLv(id) {
+    const p = game.passives.find(x => x.id === id);
+    return p ? p.lv : 0;
+  }
+
+  function stats() {
+    const c = game.char, u = save.upgrades;
+    const carrotLv = getPassiveLv('carrot');
+    const dashLv = getPassiveLv('dashbot');
+    return {
+      might:  c.might * (1 + u.might * 0.08) * (1 + getPassiveLv('biscuit') * 0.14),
+      area:   c.area * (1 + getPassiveLv('bellbot') * 0.12),
+      cdMult: Math.max(0.24, c.cd * Math.pow(0.96, u.cd) * Math.pow(0.93, getPassiveLv('watch')) * Math.pow(0.92, dashLv)),
+      speed:  Math.min(480, c.speed * (1 + u.speed * 0.06) * (1 + getPassiveLv('motobot') * 0.09 + dashLv * 0.05)),
+      armor:  c.armor + getPassiveLv('eggabot') * 2,
+      magnet: 105 * (1 + u.magnet * 0.20) * (1 + getPassiveLv('ochobot') * 0.30),
+      luck:   c.luck * (1 + u.luck * 0.12) * (1 + getPassiveLv('cattus') * 0.16),
+      xpMult: 1 + getPassiveLv('databot') * 0.12,
+      crit:   Math.min(0.85, 0.08 + getPassiveLv('databot') * 0.05),
+      count:  c.count + Math.floor(carrotLv / 2),
+      projSpd: 1 + carrotLv * 0.10
+    };
+  }
+
+  /* =========================================================
+     READY EVOLUTIONS (Lv.5 -> T2, Lv.10 -> T3) & FUSIONS
+     ========================================================= */
+  function getReadyEvolutions() {
+    const list = [];
+    // 1. Direct Tier 1->2 (Lv.5) & Tier 2->3 (Lv.10) evolutions
+    for (const w of game.weapons) {
+      const d = WEAPONS[w.id];
+      if (d.evoTo && w.lv >= d.evoLv) {
+        list.push({ type: 'tier', fromId: w.id, toId: d.evoTo, lv: w.lv, label: `${WEAPONS[d.evoTo].name}!` });
+      }
+    }
+    // 2. Elemental Fusions (two matching families both Lv.5+)
+    for (const f of FUSION_RECIPES) {
+      const wa = game.weapons.find(w => WEAPONS[w.id].family === f.famA && w.lv >= 5);
+      const wb = game.weapons.find(w => WEAPONS[w.id].family === f.famB && w.lv >= 5);
+      if (wa && wb && wa.id !== wb.id && !game.weapons.some(w => w.id === f.result)) {
+        list.push({ type: 'fusion', aId: wa.id, bId: wb.id, toId: f.result, lv: Math.max(wa.lv, wb.lv), label: f.label });
+      }
+    }
+    return list;
+  }
+
+  function applyEvolution(ev) {
+    if (ev.type === 'tier') {
+      const w = game.weapons.find(x => x.id === ev.fromId);
+      if (w) { w.id = ev.toId; w.cd = 0.05; }
+      if (game.char.id === 'boboiboy' && FORM_COLORS[ev.toId]) game.boboiboyForm = ev.toId;
+    } else {
+      game.weapons = game.weapons.filter(x => x.id !== ev.aId && x.id !== ev.bId);
+      game.weapons.push({ id: ev.toId, lv: ev.lv, cd: 0.05 });
+    }
+    AudioFX.evo();
+    showBanner(`⚡ ${ev.label.toUpperCase()} ⚡`, 3.4);
+    burst(game.player.x, game.player.y, WEAPONS[ev.toId].color, 38, 260);
+    game.rings.push({ x: game.player.x, y: game.player.y, r: 10, maxR: 230, color: WEAPONS[ev.toId].color, life: 0.55, max: 0.55, style: 'quake' });
+    game.shake = 15;
+  }
+
+  /* =========================================================
+     INPUT
+     ========================================================= */
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    keys[k] = true; AudioFX.unlock();
+    if (k === 'escape' || k === 'p') {
+      if (state === 'playing') setPaused(true);
+      else if (state === 'paused') setPaused(false);
+    }
+    if (state === 'level' && ['1', '2', '3', '4'].includes(k)) {
+      const cards = document.querySelectorAll('#choiceList .choice');
+      if (cards[parseInt(k, 10) - 1]) cards[parseInt(k, 10) - 1].click();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  const touch = { active: false, sx: 0, sy: 0, cx: 0, cy: 0 };
+  canvas.addEventListener('pointerdown', e => { AudioFX.unlock(); if (state === 'playing') { touch.active = true; touch.sx = touch.cx = e.clientX; touch.sy = touch.cy = e.clientY; } });
+  window.addEventListener('pointermove', e => { if (touch.active) { touch.cx = e.clientX; touch.cy = e.clientY; } });
+  window.addEventListener('pointerup', () => { touch.active = false; });
+
+  function getMoveVec() {
+    let x = 0, y = 0;
+    if (keys['w'] || keys['arrowup']) y -= 1;
+    if (keys['s'] || keys['arrowdown']) y += 1;
+    if (keys['a'] || keys['arrowleft']) x -= 1;
+    if (keys['d'] || keys['arrowright']) x += 1;
+    if (touch.active) {
+      const dx = touch.cx - touch.sx, dy = touch.cy - touch.sy, d = Math.hypot(dx, dy);
+      if (d > 10) { x = dx / d; y = dy / d; }
+    }
+    const len = Math.hypot(x, y);
+    if (len > 1) { x /= len; y /= len; }
+    return { x, y };
+  }
+
+  /* =========================================================
+     HELPERS
+     ========================================================= */
+  function showBanner(msg, dur = 3.0) { game.bannerTimer = dur; const b = document.getElementById('banner'); b.textContent = msg; b.classList.remove('hidden'); }
+  function addText(x, y, txt, color = '#fff', size = 14) {
+    if (game.texts.length > 90) game.texts.shift();
+    game.texts.push({ x, y, txt, color, size, vy: -52 - Math.random() * 20, life: 0.62, max: 0.62 });
+  }
+  function burst(x, y, color, count = 8, spd = 120) {
+    for (let i = 0; i < count; i++) {
+      if (game.particles.length > 280) break;
+      const a = Math.random() * Math.PI * 2, s = (0.35 + Math.random() * 0.85) * spd;
+      game.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2.5 + Math.random() * 3.5, color, life: 0.28 + Math.random() * 0.26, max: 0.54 });
+    }
+  }
+  function findNearest(x, y, maxD = 700, exclude = null) {
+    let best = null, bd = maxD;
+    for (const e of game.enemies) {
+      if (e.dead || (exclude && exclude.has(e))) continue;
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+
+  /* =========================================================
+     ENEMIES & 10 VILLAINS
+     ========================================================= */
+  function spawnEnemy(isElite = false) {
+    const t = game.time, ang = Math.random() * Math.PI * 2;
+    const dist = Math.max(W, H) * 0.56 + 60;
+    const x = game.player.x + Math.cos(ang) * dist, y = game.player.y + Math.sin(ang) * dist;
+    const scale = 1 + t * 0.012;
+    let kind = 'drone';
+    if (isElite) kind = t > 90 && Math.random() < 0.5 ? 'petai' : 'multimonster';
+    else if (t < 120) kind = Math.random() < 0.3 ? 'recon' : 'drone';
+    else if (t < 240) kind = Math.random() < 0.25 ? 'multimonster' : 'recon';
+    else if (t < 420) kind = Math.random() < 0.32 ? 'gaga' : 'kiki';
+    else kind = Math.random() < 0.4 ? 'crystal' : 'pirate';
+
+    const defs = {
+      drone:        { hp: 22, spd: 86, r: 14, dmg: 8,  xp: 6,  color: '#6b7799', eye: '#ff4b5c', shape: 'circle' },
+      recon:        { hp: 18, spd: 122, r: 12, dmg: 7, xp: 7,  color: '#3ea2ff', eye: '#fff',    shape: 'tri' },
+      multimonster: { hp: 62, spd: 78, r: 22, dmg: 12, xp: 14, color: '#8f44fd', eye: '#ffe14a', shape: 'blob', split: 1 },
+      petai:        { hp: 145, spd: 84, r: 24, dmg: 15, xp: 26, color: '#2ecc71', eye: '#ff3b52', shape: 'box', dropsChest: true },
+      gaga:         { hp: 98, spd: 72, r: 21, dmg: 16, xp: 15, color: '#6c4f99', eye: '#ff923b', shape: 'box' },
+      kiki:         { hp: 38, spd: 148, r: 13, dmg: 11, xp: 11, color: '#e64980', eye: '#fff',    shape: 'tri' },
+      pirate:       { hp: 68, spd: 108, r: 16, dmg: 14, xp: 15, color: '#e8590c', eye: '#ffe066', shape: 'circle' },
+      crystal:      { hp: 94, spd: 118, r: 17, dmg: 17, xp: 20, color: '#45d9ff', eye: '#ff4b91', shape: 'diamond' }
+    };
+    const d = defs[kind], em = isElite ? 2.3 : 1;
+    game.enemies.push({
+      x, y, kind, shape: d.shape, color: d.color, eye: d.eye, r: d.r * (isElite ? 1.25 : 1),
+      hp: d.hp * scale * em, maxHp: d.hp * scale * em, spd: d.spd * (1 + Math.min(0.45, t / 600)),
+      dmg: d.dmg * (1 + t * 0.002), xp: Math.round(d.xp * (isElite ? 3 : 1)),
+      split: d.split || 0, dropsChest: !!d.dropsChest || (isElite && Math.random() < 0.72),
+      hitFlash: 0, slow: 0, boss: false, dead: false, attackCd: 2.0, wobble: Math.random() * 6
+    });
+  }
+
+  function spawnBoss(def) {
+    const ang = Math.random() * Math.PI * 2;
+    const scale = game.endless ? 1 + (game.time - 600) / 300 : 1;
+    const e = {
+      x: game.player.x + Math.cos(ang) * 420, y: game.player.y + Math.sin(ang) * 420,
+      kind: 'boss', bossId: def.id, name: def.name, color: '#ff3b52', eye: '#ffe14a',
+      r: def.r, hp: def.hp * scale, maxHp: def.hp * scale, spd: def.spd, dmg: 22, xp: 180,
+      pattern: def.pattern, boss: true, dropsChest: true, hitFlash: 0, slow: 0, dead: false,
+      attackCd: 2.2, finalBoss: !!def.final, wobble: 0
+    };
+    game.enemies.push(e); game.bosses.push(e);
+    AudioFX.boss(); showBanner(`⚠️ BOSS: ${def.name} ⚠️`, 3.6);
+  }
+
+  function spawnChest(x, y) { game.chests.push({ x, y, r: 16, bob: Math.random() * 6 }); }
+
+  function damageEnemy(e, rawDmg, kbX = 0, kbY = 0, color = '#fff', canTransmute = false) {
+    if (e.dead) return;
+    const isCrit = Math.random() < stats().crit;
+    const dmg = Math.max(1, Math.round(rawDmg * (isCrit ? 1.85 : 1)));
+    e.hp -= dmg; e.hitFlash = 0.09;
+    if (!e.boss) { e.x += kbX; e.y += kbY; }
+    addText(e.x + (Math.random() - 0.5) * 14, e.y - e.r, `${dmg}${isCrit ? '!' : ''}`, isCrit ? '#ffe04a' : color, isCrit ? 17 : 13);
+    if (canTransmute && !e.boss && e.hp > 0 && Math.random() < 0.12) {
+      e.hp = 0; game.pickups.push({ x: e.x, y: e.y, type: 'food', val: 26, r: 11, bob: 0 });
+      addText(e.x, e.y - 24, 'YUM! 🍩', '#7dff9a', 14); AudioFX.food();
+    }
+    if (e.hp <= 0) killEnemy(e);
+  }
+
+  function killEnemy(e) {
+    if (e.dead) return;
+    e.dead = true; game.kills++;
+    burst(e.x, e.y, e.color, e.boss ? 42 : 7, e.boss ? 260 : 115);
+    if (e.split > 0) {
+      for (let i = 0; i < 2; i++) {
+        game.enemies.push({
+          x: e.x + (i ? 14 : -14), y: e.y + (Math.random() - 0.5) * 10, kind: 'multimonster', shape: 'blob',
+          color: '#a864ff', eye: '#ffe14a', r: Math.max(10, e.r * 0.68), hp: e.maxHp * 0.42, maxHp: e.maxHp * 0.42,
+          spd: e.spd * 1.15, dmg: e.dmg * 0.8, xp: 7, split: 0, dropsChest: false, hitFlash: 0, slow: 0, boss: false, dead: false, attackCd: 2, wobble: Math.random() * 6
+        });
+      }
+    }
+    const tier = e.xp >= 20 ? 'gold' : (e.xp >= 10 ? 'purple' : 'blue');
+    game.gems.push({ x: e.x, y: e.y, val: e.xp, tier, r: tier === 'gold' ? 9 : 6.5 });
+    const st = stats();
+    if (Math.random() < 0.1 * st.luck) game.pickups.push({ x: e.x + 8, y: e.y, type: 'coin', val: 14, r: 8, bob: 0 });
+    if (Math.random() < 0.025 * st.luck) game.pickups.push({ x: e.x - 8, y: e.y, type: 'food', val: 28, r: 11, bob: 0 });
+    if (e.dropsChest) { spawnChest(e.x, e.y); showBanner('🎁 Power Sphera Chest Dropped! 🎁', 2.4); }
+    if (e.boss) {
+      game.bosses = game.bosses.filter(b => b !== e);
+      game.coins += 120; game.shake = 16;
+      if (e.finalBoss && !game.victoryDone) { game.victoryDone = true; setTimeout(() => showEndScreen(true), 700); }
+    }
+  }
+
+  /* =========================================================
+     WEAPON FIRING (Maps all Tier 1/2/3 families cleanly!)
+     ========================================================= */
+  function fireWeapon(w) {
+    const d = WEAPONS[w.id], fam = d.family, tier = d.tier;
+    const st = stats(), p = game.player;
+    const dmg = d.baseDmg * (1 + (w.lv - 1) * 0.18) * st.might;
+    const area = st.area * (1 + Math.min(2.2, (w.lv - 1) * 0.05 + (tier - 1) * 0.16));
+    const extraCount = Math.min(10, st.count + Math.floor((w.lv - 1) / 3) + (tier - 1));
+
+    const pushProj = (opts) => game.projs.push({
+      x: p.x, y: p.y, life: 1.8, pierce: 1, r: 8, color: d.color,
+      dmg, homing: false, explode: 0, slow: 0, transmute: false, shape: 'orb',
+      trail: [], hitSet: new Set(), ...opts
+    });
+
+    if (fam === 'zap') {
+      const bolts = Math.min(8, tier + Math.floor(extraCount * 0.7));
+      const chains = 1 + tier * 2;
+      const hitSet = new Set();
+      for (let b = 0; b < bolts; b++) {
+        let ox = p.x, oy = p.y;
+        for (let c = 0; c < chains; c++) {
+          const tgt = findNearest(ox, oy, 400 * area, hitSet);
+          if (!tgt) break;
+          hitSet.add(tgt);
+          game.beams.push({ x1: ox, y1: oy, x2: tgt.x, y2: tgt.y, color: d.color, w: 3 + tier * 2, jagged: true, life: 0.2, max: 0.2 });
+          damageEnemy(tgt, dmg, 0, 0, d.color);
+          burst(tgt.x, tgt.y, d.color, 5 + tier, 130);
+          ox = tgt.x; oy = tgt.y;
+        }
+      }
+      // Halilintar & Voltra also swing twin red/gold lightning blades!
+      if (tier >= 2) {
+        const a = Math.atan2(p.facingY, p.facingX);
+        for (let i = 0; i < (tier === 3 ? 4 : 2); i++) {
+          const ang = a + i * (Math.PI * 2 / (tier === 3 ? 4 : 2));
+          pushProj({ vx: Math.cos(ang) * 480, vy: Math.sin(ang) * 480, r: 19 * area, pierce: 99, life: 0.28, shape: 'slash', color: d.color });
+        }
+      }
+      AudioFX.zap();
+    } else if (fam === 'wind') {
+      const cnt = Math.min(5, tier + Math.floor(extraCount / 2));
+      for (let i = 0; i < cnt; i++) {
+        const t = findNearest(p.x, p.y, 520);
+        const ang = (t ? Math.atan2(t.y - p.y, t.x - p.x) : 0) + (i - (cnt - 1) / 2) * 0.55;
+        game.tornadoes.push({ x: p.x + Math.cos(ang) * 38, y: p.y + Math.sin(ang) * 38, vx: Math.cos(ang) * 150, vy: Math.sin(ang) * 150, r: (34 + tier * 10) * area, dmg, life: 2.5 + tier * 0.4, tick: 0, spin: 0, color: d.color });
+      }
+      AudioFX.wind();
+    } else if (fam === 'earth' || fam === 'glacier' || fam === 'gentar') {
+      const rad = (115 + tier * 34) * area;
+      game.rings.push({ x: p.x, y: p.y, r: 16, maxR: rad, color: d.color, life: 0.42, max: 0.42, style: fam === 'glacier' ? 'spikes' : 'quake' });
+      if (tier >= 2) game.rings.push({ x: p.x, y: p.y, r: 6, maxR: rad * 0.62, color: '#fff', life: 0.34, max: 0.34, style: 'wave' });
+      if (fam === 'gentar' || tier === 3) {
+        for (let k = 0; k < 4 + tier; k++) {
+          const a = Math.random() * Math.PI * 2;
+          game.beams.push({ x1: p.x, y1: p.y, x2: p.x + Math.cos(a) * rad, y2: p.y + Math.sin(a) * rad, color: d.color, w: 5, jagged: true, life: 0.22, max: 0.22 });
+        }
+      }
+      for (const e of game.enemies) {
+        if (e.dead) continue;
+        const dist = Math.hypot(e.x - p.x, e.y - p.y);
+        if (dist <= rad + e.r) {
+          damageEnemy(e, dmg, ((e.x - p.x) / (dist || 1)) * 28, ((e.y - p.y) / (dist || 1)) * 28, d.color);
+          if (fam === 'glacier') e.slow = 2.6;
+        }
+      }
+      game.shake = Math.max(game.shake, 3 + tier * 2); AudioFX.gravity();
+    } else if (fam === 'fire' || fam === 'frostfire') {
+      const ff = fam === 'frostfire';
+      const cnt = Math.min(9, tier + extraCount);
+      const t = findNearest(p.x, p.y, 600);
+      const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < cnt; i++) {
+        const ang = base + (i - (cnt - 1) / 2) * 0.24, spd = 360 * st.projSpd;
+        pushProj({
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (9 + tier * 2.5) * area,
+          pierce: tier, explode: (56 + tier * 22) * area, slow: ff ? 2.2 : 0,
+          shape: ff ? 'frostfire' : 'orb', color: ff ? (i % 2 ? '#66eeff' : '#ff6a24') : d.color, life: 1.5
+        });
+      }
+      AudioFX.fire();
+    } else if (fam === 'ice') {
+      const cnt = Math.min(10, 1 + tier + extraCount);
+      const t = findNearest(p.x, p.y, 600);
+      const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < cnt; i++) {
+        const ang = base + (i - (cnt - 1) / 2) * 0.18, spd = 440 * st.projSpd;
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (8 + tier * 1.5) * area, pierce: 2 + tier, slow: 2.0 + tier * 0.4, life: 1.35, shape: 'diamond' });
+      }
+      AudioFX.slash();
+    } else if (fam === 'thorn' || fam === 'sori' || fam === 'rimba') {
+      const cnt = Math.min(8, 1 + tier + Math.floor(extraCount / 2));
+      const used = new Set();
+      for (let i = 0; i < cnt; i++) {
+        const t = findNearest(p.x, p.y, 350 * area, used);
+        const ang = t ? Math.atan2(t.y - p.y, t.x - p.x) : (Math.atan2(p.facingY, p.facingX) + (i - 1) * 0.65);
+        const len = t ? Math.min(350 * area, Math.hypot(t.x - p.x, t.y - p.y) + 28) : 240 * area;
+        const x2 = p.x + Math.cos(ang) * len, y2 = p.y + Math.sin(ang) * len;
+        if (t) used.add(t);
+        game.whips.push({ x1: p.x, y1: p.y, x2, y2, curve: (i % 2 ? 1 : -1) * 42, color: d.color, accent: fam === 'sori' ? '#fff3a1' : '#ffe14a', life: 0.28, max: 0.28 });
+        for (const e of game.enemies) {
+          if (e.dead) continue;
+          const px = e.x - p.x, py = e.y - p.y, proj = px * Math.cos(ang) + py * Math.sin(ang);
+          if (proj > 0 && proj < len + e.r && Math.abs(-px * Math.sin(ang) + py * Math.cos(ang)) <= e.r + 26) {
+            damageEnemy(e, dmg, Math.cos(ang) * 14, Math.sin(ang) * 14, d.color);
+            if (fam === 'rimba' || tier === 3) game.beams.push({ x1: x2, y1: y2, x2: e.x, y2: e.y, color: '#ffe14a', w: 3, jagged: true, life: 0.14, max: 0.14 });
+          }
+        }
+      }
+      AudioFX.whip();
+    } else if (fam === 'solar' || fam === 'supra') {
+      const cnt = Math.min(6, tier + (fam === 'supra' ? 1 : 0) + Math.floor(extraCount / 3));
+      for (let i = 0; i < cnt; i++) {
+        const t = findNearest(p.x, p.y, 720);
+        const ang = (t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX)) + (i - (cnt - 1) / 2) * 0.26;
+        const len = 640 * area, x2 = p.x + Math.cos(ang) * len, y2 = p.y + Math.sin(ang) * len;
+        game.beams.push({ x1: p.x, y1: p.y, x2, y2, color: d.color, w: 8 + tier * 5, jagged: false, life: 0.26, max: 0.26 });
+        if (fam === 'supra' || tier === 3) game.beams.push({ x1: p.x, y1: p.y, x2, y2, color: '#ff922b', w: 4, jagged: true, life: 0.22, max: 0.22 });
+        for (const e of game.enemies) {
+          if (e.dead) continue;
+          const px = e.x - p.x, py = e.y - p.y, proj = px * Math.cos(ang) + py * Math.sin(ang);
+          if (proj > 0 && proj < len && Math.abs(-px * Math.sin(ang) + py * Math.cos(ang)) <= e.r + (16 + tier * 5) * area) {
+            damageEnemy(e, dmg, Math.cos(ang) * 8, Math.sin(ang) * 8, d.color);
+          }
+        }
+      }
+      AudioFX.zap();
+    } else if (fam === 'mol') {
+      const cnt = Math.min(9, tier + extraCount);
+      const t = findNearest(p.x, p.y, 580);
+      const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < cnt; i++) {
+        const ang = base + (i - (cnt - 1) / 2) * 0.2, spd = 400 * st.projSpd;
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (8 + tier * 2) * area, pierce: 1 + tier, transmute: true, shape: 'donut', color: tier >= 2 ? `hsl(${Math.random() * 360},90%,68%)` : '#7dff9a', life: 1.4 });
+      }
+      AudioFX.food();
+    } else if (fam === 'grav') {
+      const rad = (130 + tier * 42) * area;
+      game.rings.push({ x: p.x, y: p.y, r: rad * 0.2, maxR: rad, color: d.color, life: 0.45, max: 0.45, style: 'rune' });
+      for (const e of game.enemies) {
+        if (e.dead) continue;
+        const dist = Math.hypot(e.x - p.x, e.y - p.y);
+        if (dist <= rad + e.r) {
+          e.slow = 1.4 + tier * 0.7;
+          damageEnemy(e, dmg, ((e.x - p.x) / (dist || 1)) * 26, ((e.y - p.y) / (dist || 1)) * 26, d.color);
+        }
+      }
+      AudioFX.gravity();
+    } else if (fam === 'time') {
+      const cnt = Math.min(12, tier === 1 ? 2 : tier * 3 + Math.floor(extraCount / 2));
+      if (tier >= 2) game.rings.push({ x: p.x, y: p.y, r: 22, maxR: 110 * area, color: '#45d9ff', life: 0.26, max: 0.26, style: 'clock' });
+      const base = Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < cnt; i++) {
+        const ang = tier >= 2 ? (i * Math.PI * 2 / cnt + game.time * 2.5) : (base + i * Math.PI);
+        pushProj({ vx: Math.cos(ang) * 540 * st.projSpd, vy: Math.sin(ang) * 540 * st.projSpd, r: (14 + tier * 2.5) * area, pierce: 99, life: 0.28, shape: 'slash' });
+      }
+      AudioFX.slash();
+    } else if (fam === 'shadow') {
+      const cnt = Math.min(8, tier + extraCount);
+      for (let i = 0; i < cnt; i++) {
+        const ang = (Math.PI * 2 * i / cnt) + Math.random() * 0.3, spd = (290 + tier * 35) * st.projSpd;
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (12 + tier * 3.5) * area, pierce: 3 + tier * 3, homing: true, life: 2.1 + tier * 0.4, shape: tier >= 2 ? 'dragon' : 'tiger', trail: [] });
+      }
+      AudioFX.slash();
+    } else if (fam === 'probe') {
+      const cnt = Math.min(8, tier + extraCount), o = game.probe;
+      const t = findNearest(o.x, o.y, 640);
+      const base = t ? Math.atan2(t.y - o.y, t.x - o.x) : Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < cnt; i++) {
+        const ang = base + (i - (cnt - 1) / 2) * 0.16, spd = 500 * st.projSpd;
+        pushProj({ x: o.x, y: o.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (7 + tier * 2) * area, pierce: tier, homing: tier >= 2 && i === 0, explode: tier >= 2 ? 46 * area : 0, life: 1.35 });
+      }
+      AudioFX.zap();
+    } else if (fam === 'sword') {
+      const cnt = Math.min(8, tier === 1 ? 1 + Math.floor(extraCount / 2) : tier * 2 + Math.floor(extraCount / 2));
+      const t = findNearest(p.x, p.y, 380);
+      const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < cnt; i++) {
+        const ang = tier >= 2 ? (base + i * (Math.PI * 2 / cnt)) : base;
+        pushProj({ vx: Math.cos(ang) * 450, vy: Math.sin(ang) * 450, r: (20 + tier * 5) * area, pierce: 99, life: 0.34, shape: 'slash', color: i % 2 && tier >= 2 ? '#ffe14a' : '#ff3858' });
+      }
+      AudioFX.slash();
+    } else if (fam === 'shield') {
+      const cnt = Math.min(8, tier + extraCount);
+      const t = findNearest(p.x, p.y, 520);
+      const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < cnt; i++) {
+        const ang = base + (i - (cnt - 1) / 2) * 0.32, spd = 390 * st.projSpd;
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (12 + tier * 3) * area, pierce: 3 + tier * 3, homing: true, life: 1.9, shape: 'shield', color: i % 2 ? '#ffba08' : '#38d6ff' });
+      }
+      AudioFX.slash();
+    }
+  }
+
+  /* =========================================================
+     UNLIMITED UPGRADES, TIER EVOLUTIONS & CHESTS
+     ========================================================= */
+  function buildUpgradeChoices(count = 3) {
+    const choices = [];
+    for (const ev of getReadyEvolutions().slice(0, 1)) {
+      const res = WEAPONS[ev.toId];
+      choices.push({
+        kind: 'evo', ev, icon: res.icon, name: res.name,
+        tag: ev.type === 'fusion' ? '⚡ ELEMENTAL FUSION!' : `★ TIER ${res.tier} EVOLUTION!`,
+        desc: res.desc, evo: true
+      });
+    }
+
+    const pool = [];
+    // UNLIMITED upgrades for EVERY owned weapon (no cap!)
+    for (const w of game.weapons) {
+      const d = WEAPONS[w.id];
+      const nextNote = (d.evoTo && w.lv + 1 === d.evoLv) ? ` • Ready to evolve into ${WEAPONS[d.evoTo].name}!` : '';
+      pool.push({ kind: 'w_up', id: w.id, icon: d.icon, name: `${d.name} Lv.${w.lv + 1}`, tag: 'Unlimited Upgrade', desc: `+18% DMG, +Area & extra proj${nextNote}`, evo: false });
+    }
+    // New weapons
+    if (game.weapons.length < 6) {
+      for (const [id, d] of Object.entries(WEAPONS)) {
+        if (d.tier === 1 && !game.weapons.some(w => WEAPONS[w.id].family === d.family)) {
+          pool.push({ kind: 'w_new', id, icon: d.icon, name: d.name, tag: 'New Elemental / Weapon', desc: d.desc, evo: false });
+        }
+      }
+    }
+    // UNLIMITED upgrades for EVERY owned artifact!
+    for (const pa of game.passives) {
+      const d = PASSIVES[pa.id];
+      pool.push({ kind: 'p_up', id: pa.id, icon: d.icon, name: `${d.name} Lv.${pa.lv + 1}`, tag: 'Artifact Upgrade (∞)', desc: d.desc, evo: false });
+    }
+    if (game.passives.length < 6) {
+      for (const [id, d] of Object.entries(PASSIVES)) {
+        if (!game.passives.some(p => p.id === id)) pool.push({ kind: 'p_new', id, icon: d.icon, name: d.name, tag: 'Power Sphera / Artifact', desc: d.desc, evo: false });
+      }
+    }
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    while (choices.length < count && pool.length) choices.push(pool.shift());
+    return choices;
+  }
+
+  function applyChoice(ch) {
+    if (ch.kind === 'evo') applyEvolution(ch.ev);
+    else if (ch.kind === 'w_up') { const w = game.weapons.find(x => x.id === ch.id); if (w) w.lv++; }
+    else if (ch.kind === 'w_new') game.weapons.push({ id: ch.id, lv: 1, cd: 0.1 });
+    else if (ch.kind === 'p_up') {
+      const p = game.passives.find(x => x.id === ch.id);
+      if (p) { p.lv++; if (ch.id === 'choc') { game.player.maxHp += 22; game.player.hp = Math.min(game.player.maxHp, game.player.hp + 28); } }
+    } else if (ch.kind === 'p_new') {
+      game.passives.push({ id: ch.id, lv: 1 });
+      if (ch.id === 'choc') { game.player.maxHp += 22; game.player.hp = Math.min(game.player.maxHp, game.player.hp + 28); }
+    }
+  }
+
+  function openLevelUp() {
+    state = 'level'; AudioFX.levelUp();
+    const choices = buildUpgradeChoices(Math.random() < 0.24 * stats().luck ? 4 : 3);
+    const list = document.getElementById('choiceList'); list.innerHTML = '';
+    choices.forEach((ch, idx) => {
+      const el = document.createElement('div');
+      el.className = 'choice' + (ch.evo ? ' evo' : '');
+      el.innerHTML = `<div class="choice-top"><div class="choice-icon">${ch.icon}</div><div><div class="choice-tag">${ch.tag}</div><div class="choice-name">${ch.name}</div></div></div><div class="choice-desc">${ch.desc}</div><div class="choice-key">Press ${idx + 1} or click</div>`;
+      el.onclick = () => { applyChoice(ch); document.getElementById('levelModal').classList.add('hidden'); state = 'playing'; updateHUD(); };
+      list.appendChild(el);
+    });
+    document.getElementById('levelTitle').textContent = `Level ${game.player.level}!`;
+    document.getElementById('levelModal').classList.remove('hidden');
+  }
+
+  function openChest() {
+    state = 'chest'; AudioFX.chest();
+    const roll = Math.random() * stats().luck;
+    const itemCount = roll > 1.25 ? 5 : (roll > 0.68 ? 3 : 1);
+    const rewards = [];
+
+    // Guaranteed evolution/fusion first if ready!
+    const ready = getReadyEvolutions();
+    if (ready.length > 0) {
+      const ev = ready[0], res = WEAPONS[ev.toId];
+      applyEvolution(ev);
+      rewards.push({ icon: res.icon, name: res.name, desc: ev.type === 'fusion' ? 'FUSION!' : `TIER ${res.tier}!`, evo: true });
+    }
+
+    // Safety cap: max 12 attempts so this loop can NEVER freeze the browser!
+    let safety = 0;
+    while (rewards.length < itemCount && safety++ < 12) {
+      // Ask for 4 choices instead of 1, so filtering out 'evo' still leaves upgrades!
+      const opts = buildUpgradeChoices(4).filter(c => c.kind !== 'evo');
+      if (opts.length > 0) {
+        applyChoice(opts[0]);
+        rewards.push({ icon: opts[0].icon, name: opts[0].name, desc: opts[0].tag, evo: false });
+      } else {
+        // Fallback reward if nothing else is available (guaranteed exit!)
+        const bonusCoins = 35 + Math.floor(Math.random() * 45);
+        game.coins += bonusCoins;
+        game.player.hp = Math.min(game.player.maxHp, game.player.hp + 20);
+        rewards.push({ icon: '🪙', name: `+${bonusCoins} Coins`, desc: '& +20 HP', evo: false });
+      }
+    }
+
+    const wrap = document.getElementById('chestItems'); wrap.innerHTML = '';
+    rewards.forEach((rw, i) => {
+      const div = document.createElement('div');
+      div.className = 'chest-item' + (rw.evo ? ' evo' : '');
+      div.style.animationDelay = `${i * 0.12}s`;
+      div.innerHTML = `<div class="ico">${rw.icon}</div><div class="nm">${rw.name}</div><div class="ds">${rw.desc}</div>`;
+      wrap.appendChild(div);
+    });
+    document.getElementById('chestTitle').textContent = itemCount >= 5 ? '🌟 JACKPOT! 5-Item Chest! 🌟' : (itemCount === 3 ? '✨ Super 3-Item Chest! ✨' : 'Power Sphera Chest!');
+    document.getElementById('chestModal').classList.remove('hidden');
+    updateHUD();
+  }
+
+  /* =========================================================
+     UPDATE LOOP
+     ========================================================= */
+  function update(dt) {
+    game.time += dt;
+    const p = game.player, st = stats();
+    if (game.bannerTimer > 0 && (game.bannerTimer -= dt) <= 0) document.getElementById('banner').classList.add('hidden');
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 28);
+
+    const mv = getMoveVec();
+    p.moving = Math.hypot(mv.x, mv.y) > 0.1;
+    p.x += mv.x * st.speed * dt; p.y += mv.y * st.speed * dt;
+    if (p.moving) { p.facingX = mv.x; p.facingY = mv.y; p.bob += dt * 13; }
+    if (p.invuln > 0) p.invuln -= dt;
+    if (p.hitFlash > 0) p.hitFlash -= dt;
+
+    game.probe.ang += dt * 2.0;
+    game.probe.x += (p.x + Math.cos(game.probe.ang) * 46 - game.probe.x) * Math.min(1, dt * 8);
+    game.probe.y += (p.y + Math.sin(game.probe.ang) * 28 - 20 - game.probe.y) * Math.min(1, dt * 8);
+    game.camX += (p.x - game.camX) * Math.min(1, dt * 9);
+    game.camY += (p.y - game.camY) * Math.min(1, dt * 9);
+
+    for (const w of game.weapons) {
+      w.cd -= dt;
+      if (w.cd <= 0) {
+        fireWeapon(w);
+        w.cd = Math.max(0.14, WEAPONS[w.id].baseCd * st.cdMult * Math.pow(0.97, Math.min(25, w.lv - 1)));
+      }
+    }
+
+    game.spawnTimer -= dt;
+    const maxEnemies = Math.min(130, 26 + Math.floor(game.time * 0.48));
+    if (game.spawnTimer <= 0 && game.enemies.length < maxEnemies) {
+      const batch = Math.min(5, 1 + Math.floor(game.time / 60));
+      for (let i = 0; i < batch; i++) spawnEnemy(Math.random() < 0.055 && game.time > 20);
+      game.spawnTimer = Math.max(0.30, 1.1 - game.time * 0.002);
+    }
+
+    game.chestTimer -= dt;
+    if (game.chestTimer <= 0) {
+      const a = Math.random() * Math.PI * 2;
+      spawnChest(p.x + Math.cos(a) * 260, p.y + Math.sin(a) * 260);
+      showBanner('🎁 Random Power Sphera Chest Appeared! 🎁', 2.6);
+      game.chestTimer = 46 + Math.random() * 18;
+    }
+
+    if (game.bossIndex < BOSS_LIST.length && game.time >= BOSS_LIST[game.bossIndex].at) spawnBoss(BOSS_LIST[game.bossIndex++]);
+    else if (game.endless && game.bosses.length === 0 && Math.floor(game.time) % 75 === 0 && Math.random() < dt * 2) {
+      spawnBoss(BOSS_LIST[Math.floor(Math.random() * BOSS_LIST.length)]);
+    }
+
+    for (let i = game.tornadoes.length - 1; i >= 0; i--) {
+      const tn = game.tornadoes[i]; tn.life -= dt; tn.spin += dt * 11; tn.tick -= dt;
+      tn.x += tn.vx * dt; tn.y += tn.vy * dt;
+      const t = findNearest(tn.x, tn.y, 260);
+      if (t) { const a = Math.atan2(t.y - tn.y, t.x - tn.x); tn.vx += Math.cos(a) * 180 * dt; tn.vy += Math.sin(a) * 180 * dt; }
+      if (tn.tick <= 0) {
+        tn.tick = 0.22;
+        for (const e of game.enemies) {
+          if (e.dead) continue;
+          const d = Math.hypot(e.x - tn.x, e.y - tn.y);
+          if (d < tn.r + e.r) damageEnemy(e, tn.dmg * 0.65, ((tn.x - e.x) / (d || 1)) * 12, ((tn.y - e.y) / (d || 1)) * 12, '#7ef0ff');
+        }
+      }
+      if (tn.life <= 0) game.tornadoes.splice(i, 1);
+    }
+
+    for (let i = game.projs.length - 1; i >= 0; i--) {
+      const pr = game.projs[i]; pr.life -= dt;
+      if (pr.trail) { pr.trail.push({ x: pr.x, y: pr.y }); if (pr.trail.length > (pr.shape === 'dragon' ? 12 : 6)) pr.trail.shift(); }
+      if (pr.homing) {
+        const t = findNearest(pr.x, pr.y, 480, pr.hitSet);
+        if (t) { const spd = Math.hypot(pr.vx, pr.vy), ta = Math.atan2(t.y - pr.y, t.x - pr.x); pr.vx += (Math.cos(ta) * spd - pr.vx) * dt * 6.5; pr.vy += (Math.sin(ta) * spd - pr.vy) * dt * 6.5; }
+      }
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+      for (const e of game.enemies) {
+        if (e.dead || pr.hitSet.has(e)) continue;
+        if (Math.hypot(e.x - pr.x, e.y - pr.y) <= e.r + pr.r) {
+          pr.hitSet.add(e);
+          const spd = Math.hypot(pr.vx, pr.vy) || 1;
+          damageEnemy(e, pr.dmg, (pr.vx / spd) * 10, (pr.vy / spd) * 10, pr.color, pr.transmute);
+          if (pr.slow) e.slow = Math.max(e.slow, pr.slow);
+          if (pr.explode > 0) {
+            game.rings.push({ x: pr.x, y: pr.y, r: 8, maxR: pr.explode, color: pr.color, life: 0.25, max: 0.25, style: 'wave' });
+            for (const oe of game.enemies) {
+              if (!oe.dead && oe !== e && Math.hypot(oe.x - pr.x, oe.y - pr.y) <= pr.explode) {
+                damageEnemy(oe, pr.dmg * 0.6, 0, 0, pr.color);
+                if (pr.slow) oe.slow = Math.max(oe.slow, pr.slow);
+              }
+            }
+          }
+          if (--pr.pierce <= 0) { pr.life = 0; break; }
+        }
+      }
+      if (pr.life <= 0) game.projs.splice(i, 1);
+    }
+
+    for (let i = game.enemyProjs.length - 1; i >= 0; i--) {
+      const ep = game.enemyProjs[i]; ep.life -= dt; ep.x += ep.vx * dt; ep.y += ep.vy * dt;
+      if (Math.hypot(ep.x - p.x, ep.y - p.y) <= ep.r + p.r - 3 && p.invuln <= 0) { hurtPlayer(ep.dmg); ep.life = 0; }
+      if (ep.life <= 0) game.enemyProjs.splice(i, 1);
+    }
+
+    for (let i = game.enemies.length - 1; i >= 0; i--) {
+      const e = game.enemies[i];
+      if (e.dead) { game.enemies.splice(i, 1); continue; }
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.slow > 0) e.slow -= dt;
+      e.wobble += dt * 7;
+      const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+      const spd = e.spd * (e.slow > 0 ? 0.5 : 1);
+      e.x += (dx / d) * spd * dt; e.y += (dy / d) * spd * dt;
+
+      if (e.boss) {
+        e.attackCd -= dt;
+        if (e.pattern === 'vortex' && d < 340) { p.x -= (dx / d) * 62 * dt; p.y -= (dy / d) * 62 * dt; }
+        if (e.attackCd <= 0) {
+          const cnt = e.pattern === 'retakka' ? 12 : (e.pattern === 'juggle' ? 9 : 8);
+          const base = Math.atan2(dy, dx);
+          for (let k = 0; k < cnt; k++) {
+            const a = base + (Math.PI * 2 * k / cnt);
+            game.enemyProjs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 195, vy: Math.sin(a) * 195, r: 7.5, dmg: 14, color: e.pattern === 'juggle' ? '#ff4b5c' : e.eye, life: 3.2 });
+          }
+          e.attackCd = e.pattern === 'retakka' ? 2.0 : 2.8;
+        }
+      }
+      if (d <= e.r + p.r - 4 && p.invuln <= 0) hurtPlayer(e.dmg);
+    }
+
+    for (let i = game.gems.length - 1; i >= 0; i--) {
+      const g = game.gems[i], dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy) || 1;
+      if (d < st.magnet) { const pull = 400 + (st.magnet - d) * 3.8; g.x += (dx / d) * pull * dt; g.y += (dy / d) * pull * dt; }
+      if (d < p.r + g.r + 6) {
+        p.xp += g.val * st.xpMult; AudioFX.gem(); game.gems.splice(i, 1);
+        if (p.xp >= p.xpNeed) { p.xp -= p.xpNeed; p.level++; p.xpNeed = Math.round(p.xpNeed * 1.24 + 9); openLevelUp(); return; }
+      }
+    }
+    for (let i = game.pickups.length - 1; i >= 0; i--) {
+      const pk = game.pickups[i]; pk.bob += dt * 4;
+      const d = Math.hypot(p.x - pk.x, p.y - pk.y);
+      if (d < st.magnet * 0.85) { pk.x += ((p.x - pk.x) / (d || 1)) * 330 * dt; pk.y += ((p.y - pk.y) / (d || 1)) * 330 * dt; }
+      if (d < p.r + pk.r + 8) {
+        if (pk.type === 'food') { p.hp = Math.min(p.maxHp, p.hp + pk.val); addText(p.x, p.y - 24, `+${pk.val} HP`, '#45e082', 14); AudioFX.food(); }
+        else { game.coins += pk.val; AudioFX.gem(); }
+        game.pickups.splice(i, 1);
+      }
+    }
+    for (let i = game.chests.length - 1; i >= 0; i--) {
+      const ch = game.chests[i]; ch.bob += dt * 5;
+      if (Math.hypot(p.x - ch.x, p.y - ch.y) < p.r + ch.r + 12) { game.chests.splice(i, 1); openChest(); return; }
+    }
+
+    for (let i = game.beams.length - 1; i >= 0; i--) if ((game.beams[i].life -= dt) <= 0) game.beams.splice(i, 1);
+    for (let i = game.whips.length - 1; i >= 0; i--) if ((game.whips[i].life -= dt) <= 0) game.whips.splice(i, 1);
+    for (let i = game.rings.length - 1; i >= 0; i--) { const r = game.rings[i]; r.life -= dt; r.r += (r.maxR - r.r) * Math.min(1, dt * 10); if (r.life <= 0) game.rings.splice(i, 1); }
+    for (let i = game.particles.length - 1; i >= 0; i--) { const pt = game.particles[i]; pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.94; pt.vy *= 0.94; if (pt.life <= 0) game.particles.splice(i, 1); }
+    for (let i = game.texts.length - 1; i >= 0; i--) { const tx = game.texts[i]; tx.life -= dt; tx.y += tx.vy * dt; tx.vy *= 0.93; if (tx.life <= 0) game.texts.splice(i, 1); }
+    updateHUD();
+  }
+
+  function hurtPlayer(rawDmg) {
+    const p = game.player, dmg = Math.max(2, Math.round(rawDmg - stats().armor));
+    p.hp -= dmg; p.invuln = 0.5; p.hitFlash = 0.16; game.shake = 9;
+    AudioFX.hurt(); addText(p.x, p.y - 22, `-${dmg}`, '#ff4b5c', 16);
+    if (p.hp <= 0) { p.hp = 0; showEndScreen(false); }
+  }
+
+  /* =========================================================
+     CHIBI OUTLINED CHARACTER MODELS (Matching Your References!)
+     ========================================================= */
+  function drawCharacterSprite(cctx, id, x, y, scale = 1, facingX = 1, walkPhase = 0, moving = false, flash = false, formKey = 'default') {
+    cctx.save();
+    cctx.translate(x, y);
+    cctx.scale(scale, scale);
+
+    const bob = moving ? Math.sin(walkPhase) * 2.5 : Math.sin(performance.now() * 0.005) * 1.1;
+    const leg = moving ? Math.sin(walkPhase) * 5.5 : 0;
+    const dir = facingX >= 0 ? 1 : -1;
+
+    // Ground shadow
+    cctx.fillStyle = 'rgba(0,0,0,0.36)';
+    cctx.beginPath(); cctx.ellipse(0, 20, 14, 5.5, 0, 0, Math.PI * 2); cctx.fill();
+    cctx.translate(0, bob);
+
+    if (flash) {
+      cctx.fillStyle = '#fff'; cctx.beginPath(); cctx.arc(0, -3, 18, 0, Math.PI * 2); cctx.fill();
+      cctx.restore(); return;
+    }
+
+    cctx.lineJoin = 'round'; cctx.lineCap = 'round';
+    cctx.strokeStyle = '#0c0c10'; cctx.lineWidth = 2.6;
+
+    // Chibi legs & shoes
+    cctx.fillStyle = id === 'boboiboy' ? (FORM_COLORS[formKey]?.pants || '#2b2b30') : (id === 'yaya' ? '#f5f5f5' : '#25283a');
+    cctx.beginPath(); cctx.roundRect(-8 + leg * 0.45, 9, 6.5, 9, 3); cctx.fill(); cctx.stroke();
+    cctx.beginPath(); cctx.roundRect(1.5 - leg * 0.45, 9, 6.5, 9, 3); cctx.fill(); cctx.stroke();
+
+    cctx.scale(dir, 1);
+
+    const eyes = (ex = 2, ey = -5, color = '#111') => {
+      cctx.fillStyle = color;
+      cctx.beginPath(); cctx.roundRect(ex - 6, ey - 3.5, 3.6, 6.2, 1.5); cctx.fill();
+      cctx.beginPath(); cctx.roundRect(ex + 2.5, ey - 3.5, 3.6, 6.2, 1.5); cctx.fill();
+    };
+
+    if (id === 'boboiboy') {
+      const fc = FORM_COLORS[formKey] || FORM_COLORS.default;
+      // Glowing aura ring for Tier 2 & Tier 3!
+      if (fc.aura) {
+        cctx.save(); cctx.strokeStyle = fc.aura; cctx.lineWidth = 2.5; cctx.globalAlpha = 0.7;
+        cctx.beginPath(); cctx.arc(0, -2, 22 + Math.sin(performance.now() * 0.01) * 2, 0, Math.PI * 2); cctx.stroke();
+        cctx.restore();
+      }
+      // Twin Red/Gold Halilintar/Voltra Lightning Blades!
+      if (fc.blades) {
+        cctx.strokeStyle = fc.crest; cctx.lineWidth = 4;
+        cctx.beginPath(); cctx.moveTo(11, 5); cctx.lineTo(25, -9); cctx.stroke();
+        cctx.beginPath(); cctx.moveTo(-11, 6); cctx.lineTo(-22, 16); cctx.stroke();
+        cctx.strokeStyle = '#0c0c10'; cctx.lineWidth = 2.6;
+      }
+      // Jacket torso (chibi style!)
+      cctx.fillStyle = fc.jacket; cctx.beginPath(); cctx.roundRect(-10, 1, 20, 11, 4); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = fc.acc; cctx.fillRect(-2.5, 2, 5, 9);
+      // Power Watch on wrist
+      cctx.fillStyle = '#ffe14a'; cctx.beginPath(); cctx.arc(10, 7, 3, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      // Big cute chibi head
+      cctx.fillStyle = '#ffe0c2'; cctx.beginPath(); cctx.arc(0, -7, 13.5, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      // Hair fringe
+      cctx.fillStyle = '#18181c'; cctx.beginPath(); cctx.moveTo(-6, -13); cctx.lineTo(-1, -7); cctx.lineTo(4, -12); cctx.lineTo(8, -7); cctx.lineTo(10, -14); cctx.closePath(); cctx.fill();
+      eyes(2, -5.5, fc.eye);
+      // Smirk mouth
+      cctx.strokeStyle = '#18181c'; cctx.lineWidth = 2;
+      cctx.beginPath(); cctx.moveTo(-1, 1); cctx.quadraticCurveTo(3, 2.5, 6, 0); cctx.stroke();
+      // Iconic Cap with 3 WHITE SPIKES (from your pixel chibi references!)
+      cctx.fillStyle = fc.cap; cctx.strokeStyle = '#0c0c10'; cctx.lineWidth = 2.6;
+      cctx.beginPath(); cctx.arc(0, -10.5, 14.2, Math.PI * 0.96, Math.PI * 0.04); cctx.closePath(); cctx.fill(); cctx.stroke();
+      // 3 white dino cap spikes along top!
+      cctx.fillStyle = '#ffffff';
+      for (const [sx, sy, h] of [[-11, -18, 6], [-4, -22, 8], [4, -22, 6.5]]) {
+        cctx.beginPath(); cctx.moveTo(sx - 3, sy + 2); cctx.lineTo(sx, sy - h); cctx.lineTo(sx + 3.5, sy + 2); cctx.closePath(); cctx.fill(); cctx.stroke();
+      }
+      // Cap emblem stripe & brim
+      cctx.fillStyle = fc.crest; cctx.beginPath(); cctx.moveTo(2, -17); cctx.lineTo(8, -14); cctx.lineTo(5, -11); cctx.closePath(); cctx.fill();
+      cctx.fillStyle = fc.acc; cctx.beginPath(); cctx.ellipse(9, -10, 8.5, 3.2, 0.2, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+    } else if (id === 'gopal') {
+      // Galaxy Season 2 brown utility vest over green-yellow shirt!
+      cctx.fillStyle = '#2f9e44'; cctx.beginPath(); cctx.roundRect(-12, 1, 24, 12, 5); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ffd43b'; cctx.fillRect(-12, 2, 5, 5); cctx.fillRect(7, 2, 5, 5);
+      cctx.fillStyle = '#9c7147'; cctx.fillRect(-8, 1, 16, 11); cctx.strokeRect(-8, 1, 16, 11);
+      cctx.fillStyle = '#b97c50'; cctx.beginPath(); cctx.arc(0, -7, 13.8, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      // Backward red cap!
+      cctx.fillStyle = '#c92a2a'; cctx.beginPath(); cctx.arc(0, -11, 13.8, Math.PI, 0); cctx.closePath(); cctx.fill(); cctx.stroke();
+      cctx.beginPath(); cctx.ellipse(-11, -11, 6, 2.8, -0.2, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      eyes(2, -6);
+      cctx.fillStyle = '#1b1d2b'; cctx.beginPath(); cctx.arc(2, -0.5, 4.2, 0, Math.PI); cctx.fill();
+    } else if (id === 'yaya') {
+      // Galaxy Season 2 Pink tunic + yellow belt + explorer hat + yellow goggles!
+      cctx.fillStyle = '#ff6aa8'; cctx.beginPath(); cctx.roundRect(-10, 1, 20, 11, 5); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ffe04a'; cctx.fillRect(-10, 6, 20, 3);
+      // Pink hijab framing face + white flower pin
+      cctx.fillStyle = '#ff80b5'; cctx.beginPath(); cctx.arc(-1, -7, 14.5, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ffe0c2'; cctx.beginPath(); cctx.arc(1.5, -6, 10.2, 0, Math.PI * 2); cctx.fill();
+      eyes(2.5, -6);
+      // Explorer hat + yellow goggles perched on top!
+      cctx.fillStyle = '#d64579'; cctx.beginPath(); cctx.arc(0, -14, 13, Math.PI, 0); cctx.closePath(); cctx.fill(); cctx.stroke();
+      cctx.beginPath(); cctx.ellipse(0, -13.5, 16, 3.2, 0, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ffd43b'; cctx.fillRect(-7, -20, 6, 5); cctx.strokeRect(-7, -20, 6, 5); cctx.fillRect(1, -20, 6, 5); cctx.strokeRect(1, -20, 6, 5);
+    } else if (id === 'ying') {
+      // Galaxy Season 2 Yellow suit + grey tactical vest + cyan bow headband + round glasses!
+      cctx.fillStyle = '#ffd43b'; cctx.beginPath(); cctx.roundRect(-9.5, 1, 19, 11, 5); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#495057'; cctx.fillRect(-6, 1, 12, 10); cctx.strokeRect(-6, 1, 12, 10);
+      cctx.fillStyle = '#25283a'; cctx.beginPath(); cctx.arc(-1, -8, 14, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      // Cyan/yellow side hair bow
+      cctx.fillStyle = '#38d6ff'; cctx.beginPath(); cctx.ellipse(-13, -12, 5.5, 3, -0.5, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ffe6d2'; cctx.beginPath(); cctx.arc(1, -6.5, 11, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      eyes(2, -6.5);
+      // Iconic round glasses
+      cctx.strokeStyle = '#1b1d2b'; cctx.lineWidth = 2;
+      cctx.beginPath(); cctx.arc(-2, -6.5, 4.4, 0, Math.PI * 2); cctx.stroke();
+      cctx.beginPath(); cctx.arc(6.5, -6.5, 4.4, 0, Math.PI * 2); cctx.stroke();
+    } else if (id === 'fang') {
+      // Galaxy Season 2 crimson long coat + spiky indigo hair + cyan visor + white earpiece!
+      cctx.fillStyle = '#b01e38'; cctx.beginPath(); cctx.moveTo(-11, 1); cctx.lineTo(-16, 16); cctx.lineTo(13, 15); cctx.lineTo(10, 1); cctx.closePath(); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#2b2d42'; cctx.fillRect(-5, 1, 10, 11);
+      cctx.fillStyle = '#ffe5d4'; cctx.beginPath(); cctx.arc(0, -7, 12.2, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      // Spiky dark indigo hair
+      cctx.fillStyle = '#361f70';
+      cctx.beginPath();
+      cctx.moveTo(-13, -8); cctx.lineTo(-16, -20); cctx.lineTo(-6, -15);
+      cctx.lineTo(0, -26); cctx.lineTo(6, -16); cctx.lineTo(15, -22); cctx.lineTo(13, -8);
+      cctx.closePath(); cctx.fill(); cctx.stroke();
+      // White earpiece + cyan visor glasses!
+      cctx.fillStyle = '#ffffff'; cctx.fillRect(-14, -11, 5, 8); cctx.strokeRect(-14, -11, 5, 8);
+      cctx.fillStyle = '#38d6ff'; cctx.beginPath(); cctx.roundRect(-6, -10.5, 16, 6.2, 2); cctx.fill(); cctx.stroke();
+    } else if (id === 'adudu') {
+      // Red commander jacket + green cube head + two antennae + sunglasses!
+      cctx.fillStyle = '#c92a2a'; cctx.beginPath(); cctx.roundRect(-10, 2, 20, 10, 4); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ffe14a'; cctx.fillRect(-10, 5, 20, 3);
+      cctx.fillStyle = '#55cc48'; cctx.beginPath(); cctx.roundRect(-13, -20, 26, 23, 3); cctx.fill(); cctx.stroke();
+      // Antennae
+      cctx.strokeStyle = '#3aa630'; cctx.lineWidth = 3;
+      cctx.beginPath(); cctx.moveTo(-7, -20); cctx.lineTo(-10, -27); cctx.moveTo(7, -20); cctx.lineTo(10, -27); cctx.stroke();
+      // Cool dark sunglasses
+      cctx.fillStyle = '#111'; cctx.strokeStyle = '#000'; cctx.lineWidth = 2;
+      cctx.beginPath(); cctx.roundRect(-9, -14, 20, 7, 2); cctx.fill();
+    } else if (id === 'kaizo') {
+      cctx.fillStyle = '#c1121f'; cctx.beginPath(); cctx.moveTo(-9, 1); cctx.lineTo(-20, 17); cctx.lineTo(-2, 14); cctx.closePath(); cctx.fill();
+      cctx.fillStyle = '#1d3557'; cctx.beginPath(); cctx.roundRect(-10.5, 1, 21, 11, 5); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ffe5d4'; cctx.beginPath(); cctx.arc(0, -7, 12.2, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#1f2340';
+      cctx.beginPath(); cctx.moveTo(-13, -8); cctx.lineTo(-10, -24); cctx.lineTo(-1, -17); cctx.lineTo(7, -24); cctx.lineTo(13, -8); cctx.closePath(); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ff3858'; cctx.beginPath(); cctx.roundRect(-8, -11, 19, 7, 3); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#fff'; cctx.fillRect(-3, -9, 10, 2);
+    } else if (id === 'saishielda') {
+      cctx.fillStyle = '#ffba08'; cctx.beginPath(); cctx.arc(-11, -1, 7.5, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#00a8e8'; cctx.beginPath(); cctx.roundRect(-9, 1, 19, 11, 5); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#ffdfc4'; cctx.beginPath(); cctx.arc(1, -7, 11.5, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+      eyes(3, -6.5);
+      cctx.fillStyle = '#0077b6'; cctx.beginPath(); cctx.arc(1, -11, 12, Math.PI, 0); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#38d6ff'; cctx.strokeStyle = '#ffba08'; cctx.lineWidth = 2.5;
+      cctx.beginPath(); cctx.arc(13, 5, 8, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
+    }
+    cctx.restore();
+  }
+
+  /* =========================================================
+     CUSTOM BOSS DRAWING (ALL 10 VILLAINS!)
+     ========================================================= */
+  function drawBoss(e) {
+    const r = e.r;
+    ctx.save(); ctx.translate(e.x, e.y + Math.sin(e.wobble) * 2.5);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath(); ctx.ellipse(0, r * 0.9, r * 0.95, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = e.hitFlash > 0 ? '#fff' : '#ffe04a'; ctx.lineWidth = 3.5;
+
+    if (e.bossId === 'probe') {
+      // Saucer-shaped purple Probe with orange eyes & toothy grin!
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#5f46a8';
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 1.1, r * 0.72, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff8800';
+      ctx.beginPath(); ctx.moveTo(-16, -8); ctx.lineTo(-4, -2); ctx.lineTo(-16, 0); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(4, -2); ctx.lineTo(16, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ddd'; ctx.fillRect(-18, 6, 36, 7);
+    } else if (e.bossId === 'ejojo' || e.bossId === 'adudu') {
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : (e.bossId === 'ejojo' ? '#20c997' : '#55cc48');
+      ctx.beginPath(); ctx.roundRect(-r * 0.9, -r * 0.9, r * 1.8, r * 1.65, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-11, -5, 5, 0, Math.PI * 2); ctx.arc(11, -5, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c92a2a'; ctx.beginPath(); ctx.arc(-11, -5, 2.5, 0, Math.PI * 2); ctx.arc(11, -5, 2.5, 0, Math.PI * 2); ctx.fill();
+      if (e.bossId === 'ejojo') { ctx.strokeStyle = '#c92a2a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(11, -18); ctx.lineTo(11, 10); ctx.stroke(); }
+    } else if (e.bossId === 'separo') {
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#2f82a8';
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 10, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); // white mustache
+      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(11, -6, 7, 0, Math.PI * 2); ctx.stroke(); // monocle
+    } else if (e.bossId === 'jugglenaut') {
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#6741d9';
+      ctx.beginPath(); ctx.arc(-r * 0.8, -r * 0.5, 14, 0, Math.PI * 2); ctx.arc(r * 0.8, -r * 0.5, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f5d0a9'; ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff3b52'; ctx.beginPath(); ctx.arc(0, 3, 7, 0, Math.PI * 2); ctx.fill(); // red clown nose
+    } else if (e.bossId === 'borara') {
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#d65c66';
+      ctx.beginPath(); ctx.roundRect(-r * 0.85, -r * 0.95, r * 1.7, r * 1.9, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(-11, -10, 4, 0, Math.PI * 2); ctx.arc(11, -10, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(-15, 6, 30, 8); // wide toothy grin
+    } else if (e.bossId === 'reramos') {
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#4252a8';
+      ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff2e4c';
+      ctx.beginPath(); ctx.arc(-10, -8, 4.5, 0, Math.PI * 2); ctx.arc(10, -8, 4.5, 0, Math.PI * 2); ctx.arc(-6, -18, 3, 0, Math.PI * 2); ctx.arc(6, -18, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (e.bossId === 'vargoba') {
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#9c1a2d';
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1b1d2b'; ctx.beginPath(); ctx.arc(0, 12, 18, 0, Math.PI); ctx.fill(); // pirate beard
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(-18, 22); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(12, 8); ctx.lineTo(18, 22); ctx.lineTo(8, 12); ctx.closePath(); ctx.fill();
+    } else if (e.bossId === 'kirana') {
+      ctx.fillStyle = '#e03131'; // flowing fiery red hair
+      ctx.beginPath(); ctx.arc(0, -4, r * 1.05, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#d8f5dc';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff3b52'; ctx.beginPath(); ctx.arc(-9, -4, 4.5, 0, Math.PI * 2); ctx.arc(9, -4, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Retak'ka Final Boss!
+      ctx.fillStyle = '#b9f2ff'; ctx.beginPath(); ctx.arc(0, -8, r * 1.04, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#b2a1c7';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#70f3ff'; ctx.beginPath(); ctx.arc(-13, -6, 6, 0, Math.PI * 2); ctx.arc(13, -6, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================
+     RENDER LOOP
+     ========================================================= */
+  function render() {
+    ctx.save();
+    ctx.fillStyle = game ? game.stage.bg : STAGES[0].bg;
+    ctx.fillRect(0, 0, W, H);
+    if (!game) { ctx.restore(); return; }
+
+    const sx = (Math.random() - 0.5) * game.shake, sy = (Math.random() - 0.5) * game.shake;
+    ctx.translate(W / 2 - game.camX + sx, H / 2 - game.camY + sy);
+
+    const gs = 96, x0 = Math.floor((game.camX - W / 2) / gs) * gs - gs, y0 = Math.floor((game.camY - H / 2) / gs) * gs - gs;
+    for (let x = x0; x < game.camX + W / 2 + gs; x += gs) {
+      for (let y = y0; y < game.camY + H / 2 + gs; y += gs) {
+        const chk = ((Math.round(x / gs) + Math.round(y / gs)) & 1) === 0;
+        ctx.fillStyle = chk ? game.stage.gridA : game.stage.gridB;
+        ctx.fillRect(x, y, gs, gs);
+        if (Math.abs((x * 31 + y * 17) % 11) === 0) { ctx.fillStyle = game.stage.dot; ctx.beginPath(); ctx.arc(x + 48, y + 48, 5, 0, Math.PI * 2); ctx.fill(); }
+      if (touch.active && state === 'playing') {
+      const dx = touch.cx - touch.sx, dy = touch.cy - touch.sy;
+      const dist = Math.min(46, Math.hypot(dx, dy));
+      const ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(touch.sx, touch.sy, 48, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,203,60,0.75)';
+      ctx.beginPath(); ctx.arc(touch.sx + Math.cos(ang) * dist, touch.sy + Math.sin(ang) * dist, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      }
+    }
+
+    for (const r of game.rings) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, r.life / r.max); ctx.strokeStyle = r.color; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+      if (r.style === 'spikes' || r.style === 'quake') {
+        ctx.fillStyle = r.color;
+        for (let k = 0; k < 8; k++) {
+          const ang = Math.PI * 2 * k / 8, bx = r.x + Math.cos(ang) * r.r, by = r.y + Math.sin(ang) * r.r;
+          ctx.beginPath(); ctx.moveTo(bx + Math.cos(ang) * 14, by + Math.sin(ang) * 14);
+          ctx.lineTo(bx + Math.cos(ang + 1.57) * 6, by + Math.sin(ang + 1.57) * 6);
+          ctx.lineTo(bx - Math.cos(ang + 1.57) * 6, by - Math.sin(ang + 1.57) * 6); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    for (const tn of game.tornadoes) {
+      ctx.save(); ctx.translate(tn.x, tn.y);
+      for (let k = 0; k < 3; k++) { ctx.strokeStyle = k % 2 ? '#e0faff' : tn.color; ctx.lineWidth = 4 - k; ctx.beginPath(); ctx.arc(0, 0, tn.r * (0.4 + k * 0.25), tn.spin + k * 1.4, tn.spin + k * 1.4 + Math.PI * 1.35); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    for (const wh of game.whips) {
+      const a = Math.max(0, wh.life / wh.max), mx = (wh.x1 + wh.x2) / 2, my = (wh.y1 + wh.y2) / 2;
+      const dx = wh.x2 - wh.x1, dy = wh.y2 - wh.y1, len = Math.hypot(dx, dy) || 1;
+      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = wh.color; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(wh.x1, wh.y1); ctx.quadraticCurveTo(mx - (dy / len) * wh.curve * a, my + (dx / len) * wh.curve * a, wh.x2, wh.y2); ctx.stroke();
+      ctx.strokeStyle = wh.accent; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+    }
+
+    for (const g of game.gems) {
+      ctx.fillStyle = g.tier === 'gold' ? '#ffe04a' : (g.tier === 'purple' ? '#c270ff' : '#38d6ff');
+      ctx.beginPath(); ctx.moveTo(g.x, g.y - g.r); ctx.lineTo(g.x + g.r * 0.8, g.y); ctx.lineTo(g.x, g.y + g.r); ctx.lineTo(g.x - g.r * 0.8, g.y); ctx.closePath(); ctx.fill();
+    }
+
+    ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const pk of game.pickups) ctx.fillText(pk.type === 'food' ? '☕' : '🪙', pk.x, pk.y + Math.sin(pk.bob) * 3);
+
+    for (const ch of game.chests) {
+      const y = ch.y + Math.sin(ch.bob) * 4;
+      ctx.fillStyle = 'rgba(255,203,60,0.32)'; ctx.beginPath(); ctx.arc(ch.x, y, 27 + Math.sin(ch.bob) * 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8b4a14'; ctx.strokeStyle = '#ffcb3c'; ctx.lineWidth = 3;
+      ctx.fillRect(ch.x - 14, y - 11, 28, 22); ctx.strokeRect(ch.x - 14, y - 11, 28, 22);
+      ctx.fillStyle = '#ffcb3c'; ctx.fillRect(ch.x - 3, y - 3, 6, 7);
+    }
+
+    for (const e of game.enemies) {
+      if (e.boss) { drawBoss(e); continue; }
+      const wb = Math.sin(e.wobble) * 1.8;
+      ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.85, e.r * 0.85, e.r * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : e.color; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (e.shape === 'box') ctx.roundRect(e.x - e.r, e.y - e.r + wb, e.r * 2, e.r * 2, 6);
+      else if (e.shape === 'tri') { ctx.moveTo(e.x, e.y - e.r + wb); ctx.lineTo(e.x + e.r, e.y + e.r * 0.85 + wb); ctx.lineTo(e.x - e.r, e.y + e.r * 0.85 + wb); ctx.closePath(); }
+      else if (e.shape === 'diamond') { ctx.moveTo(e.x, e.y - e.r + wb); ctx.lineTo(e.x + e.r, e.y + wb); ctx.lineTo(e.x, e.y + e.r + wb); ctx.lineTo(e.x - e.r, e.y + wb); ctx.closePath(); }
+      else ctx.arc(e.x, e.y + wb, e.r, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : e.eye;
+      const er = Math.max(2.5, e.r * 0.19);
+      ctx.beginPath(); ctx.arc(e.x - e.r * 0.32, e.y - e.r * 0.12 + wb, er, 0, Math.PI * 2); ctx.arc(e.x + e.r * 0.32, e.y - e.r * 0.12 + wb, er, 0, Math.PI * 2); ctx.fill();
+      if (e.slow > 0) { ctx.strokeStyle = 'rgba(110,231,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y + wb, e.r + 4, 0, Math.PI * 2); ctx.stroke(); }
+    }
+
+    if (game.char.id === 'adudu' || game.weapons.some(w => WEAPONS[w.id].family === 'probe')) {
+      const px = game.probe.x, py = game.probe.y;
+      ctx.fillStyle = '#5f46a8'; ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(px, py, 14, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff8800'; ctx.beginPath(); ctx.arc(px - 5, py - 2, 2.5, 0, Math.PI * 2); ctx.arc(px + 5, py - 2, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ddd'; ctx.fillRect(px - 7, py + 3, 14, 3);
+    }
+
+    drawCharacterSprite(ctx, game.char.id, game.player.x, game.player.y, 1.12, game.player.facingX, game.player.bob, game.player.moving, game.player.hitFlash > 0, game.boboiboyForm);
+
+    for (const b of game.beams) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, b.life / b.max); ctx.lineCap = 'round';
+      ctx.strokeStyle = b.color; ctx.lineWidth = b.w * 2; ctx.globalAlpha *= 0.35;
+      ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+      ctx.globalAlpha = Math.max(0, b.life / b.max);
+      ctx.strokeStyle = b.jagged ? b.color : '#fff'; ctx.lineWidth = b.w;
+      ctx.beginPath();
+      if (b.jagged) {
+        ctx.moveTo(b.x1, b.y1);
+        for (let s = 1; s < 5; s++) { const f = s / 5; ctx.lineTo(b.x1 + (b.x2 - b.x1) * f + (Math.random() - 0.5) * 20, b.y1 + (b.y2 - b.y1) * f + (Math.random() - 0.5) * 20); }
+        ctx.lineTo(b.x2, b.y2);
+      } else { ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); }
+      ctx.stroke(); ctx.restore();
+    }
+
+    for (const pr of game.projs) {
+      if (pr.trail && pr.trail.length > 1) {
+        for (let k = 0; k < pr.trail.length; k++) {
+          const tp = pr.trail[k], frac = k / pr.trail.length;
+          ctx.fillStyle = `rgba(170,85,255,${0.12 + frac * 0.35})`;
+          ctx.beginPath(); ctx.arc(tp.x, tp.y, Math.min(34, pr.r) * (0.45 + frac * 0.55), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(Math.atan2(pr.vy, pr.vx));
+      ctx.fillStyle = pr.color;
+      if (pr.shape === 'slash') {
+        ctx.strokeStyle = pr.color; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 0, pr.r, -0.95, 0.95); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      } else if (pr.shape === 'diamond') {
+        ctx.beginPath(); ctx.moveTo(pr.r * 1.2, 0); ctx.lineTo(0, pr.r * 0.65); ctx.lineTo(-pr.r, 0); ctx.lineTo(0, -pr.r * 0.65); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+      } else if (pr.shape === 'dragon' || pr.shape === 'tiger') {
+        ctx.beginPath(); ctx.ellipse(0, 0, pr.r * 1.2, pr.r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.arc(pr.r * 0.45, -3.5, 3, 0, Math.PI * 2); ctx.arc(pr.r * 0.45, 3.5, 3, 0, Math.PI * 2); ctx.fill();
+      } else if (pr.shape === 'frostfire') {
+        ctx.fillStyle = '#ff6a24'; ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = '#66eeff'; ctx.beginPath(); ctx.arc(0, 0, pr.r, Math.PI, Math.PI * 2); ctx.fill();
+      } else if (pr.shape === 'shield') {
+        ctx.fillStyle = pr.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (pr.shape === 'donut') {
+        ctx.strokeStyle = pr.color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, pr.r * 0.75, 0, Math.PI * 2); ctx.stroke();
+      } else { ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+
+    for (const ep of game.enemyProjs) {
+      ctx.fillStyle = ep.color; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    for (const pt of game.particles) { ctx.globalAlpha = Math.max(0, pt.life / pt.max); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.textAlign = 'center';
+    for (const tx of game.texts) {
+      ctx.globalAlpha = Math.max(0, tx.life / tx.max); ctx.font = `900 ${tx.size}px system-ui`;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3; ctx.strokeText(tx.txt, tx.x, tx.y);
+      ctx.fillStyle = tx.color; ctx.fillText(tx.txt, tx.x, tx.y);
+    }
+    ctx.globalAlpha = 1; ctx.restore();
+
+    for (const ch of game.chests) {
+      const dx = ch.x - game.camX, dy = ch.y - game.camY;
+      if (Math.abs(dx) > W / 2 - 20 || Math.abs(dy) > H / 2 - 20) {
+        const ang = Math.atan2(dy, dx);
+        ctx.save(); ctx.translate(W / 2 + Math.cos(ang) * Math.min(W, H) * 0.42, H / 2 + Math.sin(ang) * Math.min(W, H) * 0.42);
+        ctx.rotate(ang); ctx.fillStyle = '#ffcb3c'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, -8); ctx.lineTo(-8, 8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+    }
+  }
+
+  /* =========================================================
+     HUD, SHOP & SELECTORS
+     ========================================================= */
+  function fmtTime(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`; }
+
+  function updateHUD() {
+    const p = game.player;
+    document.getElementById('xpFill').style.width = `${Math.min(100, (p.xp / p.xpNeed) * 100)}%`;
+    document.getElementById('hpFill').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+    document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${Math.ceil(p.maxHp)}`;
+    document.getElementById('lvVal').textContent = p.level;
+    document.getElementById('timer').textContent = fmtTime(game.time);
+    document.getElementById('eraBadge').textContent = `${game.stage.name} • Boss ${Math.min(game.bossIndex, BOSS_LIST.length)}/${BOSS_LIST.length}`;
+    document.getElementById('killsVal').textContent = game.kills;
+    document.getElementById('coinsVal').textContent = game.coins;
+
+    const fb = document.getElementById('formBadge');
+    if (game.char.id === 'boboiboy' && WEAPONS[game.boboiboyForm]) {
+      fb.classList.remove('hidden');
+      fb.textContent = `${WEAPONS[game.boboiboyForm].icon} ${WEAPONS[game.boboiboyForm].name}`;
+    } else fb.classList.add('hidden');
+
+    const readyIds = new Set();
+    for (const ev of getReadyEvolutions()) {
+      if (ev.type === 'tier') readyIds.add(ev.fromId);
+      else { readyIds.add(ev.aId); readyIds.add(ev.bId); }
+    }
+    document.getElementById('weaponSlots').innerHTML = game.weapons.map(w => {
+      const d = WEAPONS[w.id];
+      const cls = d.tier === 3 ? 'tier3' : (d.tier === 2 ? 'tier2' : '');
+      return `<div class="slot ${cls}" title="${d.name} Lv.${w.lv}">${d.icon}<span class="lv">${w.lv}</span>${readyIds.has(w.id) ? '<span class="evo-dot"></span>' : ''}</div>`;
+    }).join('');
+    document.getElementById('passiveSlots').innerHTML = game.passives.map(pa => `<div class="slot" title="${PASSIVES[pa.id].name}">${PASSIVES[pa.id].icon}<span class="lv">${pa.lv}</span></div>`).join('');
+
+    const bw = document.getElementById('bossWrap');
+    if (game.bosses.length > 0) {
+      bw.classList.remove('hidden');
+      document.getElementById('bossName').textContent = game.bosses[0].name;
+      document.getElementById('bossFill').style.width = `${Math.max(0, (game.bosses[0].hp / game.bosses[0].maxHp) * 100)}%`;
+    } else bw.classList.add('hidden');
+  }
+
+  function showEndScreen(victory) {
+    state = 'end'; save.coins += game.coins; persistSave();
+    document.getElementById('bankCoins').textContent = save.coins;
+    document.getElementById('endTitle').textContent = victory ? '🏆 VICTORY! 🏆' : 'Defeated!';
+    document.getElementById('endSub').textContent = victory
+      ? `You beat all 10 villains including Retak'ka! (+${game.coins} coins banked!)`
+      : `Earned +${game.coins} Koko Coins for unlimited upgrades in Tok Aba's Shop!`;
+    document.getElementById('endStats').innerHTML = `
+      <div class="stat-box"><span>Time</span><b>${fmtTime(game.time)}</b></div>
+      <div class="stat-box"><span>Level</span><b>${game.player.level}</b></div>
+      <div class="stat-box"><span>Enemies Defeated</span><b>${game.kills}</b></div>
+      <div class="stat-box"><span>Coins Banked</span><b>🪙 ${game.coins}</b></div>`;
+    document.getElementById('endlessBtn').classList.toggle('hidden', !victory);
+    document.getElementById('endModal').classList.remove('hidden');
+  }
+
+  function setPaused(p) { state = p ? 'paused' : 'playing'; document.getElementById('pauseModal').classList.toggle('hidden', !p); }
+
+  function startRun() {
+    if (!save.unlocked.includes(selectedCharId)) return;
+    AudioFX.unlock();
+    game = freshGame(selectedCharId, selectedStageId, selectedElementId);
+    state = 'playing';
+    ['startScreen', 'levelModal', 'chestModal', 'pauseModal', 'endModal', 'banner', 'shopModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['xpWrap', 'hud'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+    showBanner(game.char.id === 'boboiboy' ? `BoBoiBoy ${WEAPONS[selectedElementId].name}! Evolve at Lv.5 & Lv.10!` : `Go ${game.char.name}! Unlimited Upgrades Enabled!`, 3.4);
+    updateHUD();
+  }
+
+  function buildStageBar() {
+    const bar = document.getElementById('stageBar'); bar.innerHTML = '';
+    for (const s of STAGES) {
+      const b = document.createElement('button');
+      b.className = 'stage-btn' + (s.id === selectedStageId ? ' active' : '');
+      b.textContent = s.name;
+      b.onclick = () => { selectedStageId = s.id; AudioFX.unlock(); AudioFX.gem(); buildStageBar(); };
+      bar.appendChild(b);
+    }
+  }
+
+  function buildElementBar() {
+    const box = document.getElementById('elemBox');
+    box.classList.toggle('hidden', selectedCharId !== 'boboiboy');
+    const row = document.getElementById('elemRow'); row.innerHTML = '';
+    for (const el of ELEMENTS) {
+      const b = document.createElement('button');
+      b.className = 'elem-btn' + (el.id === selectedElementId ? ' active' : '');
+      b.style.borderColor = el.id === selectedElementId ? el.color : '';
+      b.innerHTML = `<div>${el.ico} ${el.label}</div><div class="elem-chain">${el.chain}</div>`;
+      b.onclick = () => { selectedElementId = el.id; AudioFX.unlock(); AudioFX.gem(); buildElementBar(); buildCharGrid(); };
+      row.appendChild(b);
+    }
+  }
+
+  function buildCharGrid() {
+    document.getElementById('bankCoins').textContent = save.coins;
+    const grid = document.getElementById('charGrid'); grid.innerHTML = '';
+    for (const c of CHARACTERS) {
+      const unlocked = save.unlocked.includes(c.id);
+      const startWep = c.id === 'boboiboy' ? selectedElementId : c.weapon;
+      const card = document.createElement('div');
+      card.className = 'char-card' + (c.id === selectedCharId && unlocked ? ' selected' : '') + (unlocked ? '' : ' locked');
+      card.innerHTML = `
+        ${!unlocked ? `<div class="lock-tag">🔒 🪙 ${c.cost}</div>` : ''}
+        <div class="char-head">
+          <canvas class="char-preview" width="56" height="56" data-char="${c.id}"></canvas>
+          <div>
+            <div class="char-name">${c.name}</div>
+            <div class="char-weapon">${WEAPONS[startWep].icon} ${WEAPONS[startWep].name}</div>
+          </div>
+        </div>
+        <div class="char-desc">${c.desc}</div>
+        <div class="char-evo">${c.evoHint}</div>`;
+      card.onclick = () => {
+        AudioFX.unlock();
+        if (!unlocked) {
+          if (save.coins >= c.cost) { save.coins -= c.cost; save.unlocked.push(c.id); persistSave(); selectedCharId = c.id; AudioFX.evo(); buildCharGrid(); buildElementBar(); }
+          else AudioFX.hurt();
+          return;
+        }
+        selectedCharId = c.id; AudioFX.gem(); buildElementBar(); buildCharGrid();
+      };
+      grid.appendChild(card);
+    }
+    grid.querySelectorAll('canvas.char-preview').forEach(cv => {
+      const cctx = cv.getContext('2d'); cctx.clearRect(0, 0, 56, 56);
+      const fk = cv.dataset.char === 'boboiboy' ? selectedElementId : 'default';
+      drawCharacterSprite(cctx, cv.dataset.char, 28, 36, 1.05, 1, 0, false, false, fk);
+    });
+  }
+
+  function openShop() {
+    document.getElementById('shopCoins').textContent = save.coins;
+    const grid = document.getElementById('shopGrid'); grid.innerHTML = '';
+    for (const u of SHOP_UPGRADES) {
+      const lv = save.upgrades[u.id] || 0;
+      const cost = Math.round(u.base * Math.pow(1.38, lv));
+      const div = document.createElement('div'); div.className = 'shop-item';
+      div.innerHTML = `<div class="sh-top"><span class="sh-name">${u.icon} ${u.name}</span><span class="sh-lv">Lv ${lv} (∞)</span></div><div class="sh-desc">${u.desc}</div><button class="buy-btn" ${save.coins < cost ? 'disabled' : ''}>Buy • 🪙 ${cost}</button>`;
+      div.querySelector('button').onclick = () => {
+        if (save.coins < cost) return;
+        save.coins -= cost; save.upgrades[u.id] = lv + 1; persistSave();
+        AudioFX.gem(); openShop(); document.getElementById('bankCoins').textContent = save.coins;
+      };
+      grid.appendChild(div);
+    }
+    document.getElementById('shopModal').classList.remove('hidden');
+  }
+
+  buildStageBar();
+  buildElementBar();
+  buildCharGrid();
+
+  document.getElementById('startBtn').onclick = startRun;
+  document.getElementById('retryBtn').onclick = startRun;
+  document.getElementById('openShopBtn').onclick = () => { AudioFX.unlock(); openShop(); };
+  document.getElementById('closeShopBtn').onclick = () => document.getElementById('shopModal').classList.add('hidden');
+  document.getElementById('resumeBtn').onclick = () => setPaused(false);
+  document.getElementById('pauseBtn').onclick = () => { if (state === 'playing') setPaused(true); };
+  document.getElementById('chestCloseBtn').onclick = () => { document.getElementById('chestModal').classList.add('hidden'); state = 'playing'; };
+  document.getElementById('endlessBtn').onclick = () => { game.endless = true; document.getElementById('endModal').classList.add('hidden'); state = 'playing'; showBanner('🔥 Endless Mode Activated! 🔥', 2.8); };
+  const backToMenu = () => {
+    state = 'menu'; game = null;
+    ['xpWrap', 'hud', 'bossWrap', 'banner', 'pauseModal', 'endModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('startScreen').classList.remove('hidden');
+    buildElementBar(); buildCharGrid();
+  };
+  document.getElementById('quitBtn').onclick = backToMenu;
+  document.getElementById('menuBtn').onclick = backToMenu;
+  document.getElementById('muteBtn').onclick = () => { AudioFX.muted = !AudioFX.muted; document.getElementById('muteBtn').textContent = AudioFX.muted ? '🔇' : '🔊'; };
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0);
+    lastTime = ts;
+    if (state === 'playing' && game) update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+```
+
