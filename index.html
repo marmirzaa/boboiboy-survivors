@@ -1,5 +1,4 @@
-
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,37 +8,6 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <title>BoBoiBoy Survivors: 3-Tier Elemental Edition</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-/* Fix banner slightly lower so it never covers the timer */
-  #banner { top: 98px; max-width: 92vw; white-space: normal; text-align: center; }
-
-  /* Smooth mobile touch lock (stops pull-to-refresh & accidental zoom) */
-  html, body { overscroll-behavior: none; -webkit-touch-callout: none; }
-  canvas { touch-action: none; }
-
-  /* Auth modal styling */
-  .auth-form { display: flex; flex-direction: column; gap: 10px; max-width: 340px; margin: 0 auto 12px; text-align: left; }
-  .auth-input {
-    width: 100%; padding: 11px 13px; border-radius: 12px;
-    border: 1.5px solid rgba(255,255,255,0.22); background: rgba(10,13,24,0.92);
-    color: #fff; font-size: 0.95rem; user-select: text; -webkit-user-select: text;
-  }
-  .auth-status { font-size: 0.82rem; min-height: 1.2em; color: #ffe066; text-align: center; }
-
-  /* Responsive Phone Layout */
-  @media (max-width: 720px) {
-    .hud-top { gap: 4px; }
-    .hp-bar { width: 126px; height: 13px; }
-    .pill { padding: 3px 7px; font-size: 0.72rem; }
-    #timer { font-size: 0.95rem; padding: 3px 9px; }
-    #eraBadge { font-size: 0.62rem; }
-    .slot { width: 30px; height: 30px; font-size: 0.88rem; }
-    .slots { max-width: 180px; gap: 3px; }
-    .char-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-    .elem-btn { min-width: 94px; padding: 5px 7px; font-size: 0.7rem; }
-    .modal-card { padding: 14px; }
-    .choice-list { grid-template-columns: 1fr; }
-  }
 <style>
   :root {
     --bg: #141722;
@@ -58,13 +26,14 @@
     margin: 0; padding: 0; width: 100%; height: 100%;
     overflow: hidden; background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none; -webkit-touch-callout: none;
   }
   canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
 
   .overlay {
     position: fixed; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: flex-start; padding: 16px 14px 28px;
-    background: radial-gradient(circle at 50% 15%, rgba(255,90,30,0.24), rgba(10,12,20,0.94));
+    align-items: center; justify-content: flex-start; padding: 16px 14px 32px;
+    background: radial-gradient(circle at 50% 15%, rgba(255,90,30,0.24), rgba(10,12,20,0.95));
     backdrop-filter: blur(6px); z-index: 20; overflow-y: auto;
   }
   .overlay.centered { justify-content: center; }
@@ -93,7 +62,6 @@
   }
   .stage-btn.active { border-color: var(--cyan); color: #fff; background: rgba(28,74,98,0.95); }
 
-  /* BoBoiBoy Starting Elemental Selector */
   .elem-box {
     width: 100%; max-width: 1080px; background: rgba(26,30,48,0.92);
     border: 2px solid rgba(255,203,60,0.55); border-radius: 16px;
@@ -202,10 +170,11 @@
   #bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff2e4c, #ff8f2e); }
 
   #banner {
-    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 98px; left: 50%; transform: translateX(-50%);
+    max-width: 92vw; text-align: center; white-space: normal;
     background: linear-gradient(90deg, transparent, rgba(255,100,20,0.95), transparent);
-    padding: 7px 42px; font-weight: 900; font-size: 0.98rem; letter-spacing: 0.7px;
-    color: #fff; text-shadow: 0 2px 5px #000; z-index: 15; pointer-events: none; white-space: nowrap;
+    padding: 7px 34px; font-weight: 900; font-size: 0.96rem; letter-spacing: 0.6px;
+    color: #fff; text-shadow: 0 2px 5px #000; z-index: 15; pointer-events: none;
   }
 
   /* Modals */
@@ -256,6 +225,31 @@
 
   .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 16px; text-align: left; }
   .stat-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 12px; font-size: 0.86rem; display: flex; justify-content: space-between; }
+
+  /* Supabase Auth Modal */
+  .auth-form { display: flex; flex-direction: column; gap: 10px; max-width: 340px; margin: 0 auto 12px; text-align: left; }
+  .auth-input {
+    width: 100%; padding: 11px 13px; border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,0.22); background: rgba(10,13,24,0.92);
+    color: #fff; font-size: 0.95rem; user-select: text; -webkit-user-select: text;
+  }
+  .auth-status { font-size: 0.82rem; min-height: 1.2em; color: #ffe066; text-align: center; }
+
+  /* Responsive Phone Layout */
+  @media (max-width: 720px) {
+    .hud-top { gap: 4px; }
+    .hp-bar { width: 126px; height: 13px; }
+    .pill { padding: 3px 7px; font-size: 0.72rem; }
+    #timer { font-size: 0.95rem; padding: 3px 9px; }
+    #eraBadge { font-size: 0.62rem; }
+    .slot { width: 30px; height: 30px; font-size: 0.88rem; }
+    .slots { max-width: 185px; gap: 3px; }
+    .char-grid { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+    .elem-btn { min-width: 94px; padding: 5px 7px; font-size: 0.7rem; }
+    .modal-card { padding: 14px; }
+    .choice-list { grid-template-columns: 1fr; }
+    #banner { top: 88px; font-size: 0.82rem; padding: 5px 18px; }
+  }
 </style>
 </head>
 <body>
@@ -307,7 +301,6 @@
   </div>
   <div class="stage-bar" id="stageBar"></div>
 
-  <!-- BoBoiBoy Starting Element Picker -->
   <div class="elem-box" id="elemBox">
     <div class="elem-title">⚡ Choose BoBoiBoy's Starting Elemental (Tier 1 → Lv.5 Tier 2 → Lv.10 Tier 3!)</div>
     <div class="elem-row" id="elemRow"></div>
@@ -315,14 +308,14 @@
 
   <div class="char-grid" id="charGrid"></div>
   <div class="row-btns"><button class="btn" id="startBtn">Play Now</button></div>
-  <p class="hint">Move: <b>WASD / Arrows / Drag</b> • Unlimited Upgrades on ALL weapons & artifacts • Chests trigger Evolutions & Fusions • Pause: <b>P / Esc</b></p>
+  <p class="hint">Move: <b>WASD / Arrows / Drag on screen</b> • Unlimited Upgrades • Chests trigger Evolutions &amp; Fusions • Pause: <b>P / Esc</b></p>
 </div>
 
-<!-- Tok Aba's Kokotiam Shop (UNLIMITED permanent upgrades!) -->
+<!-- Tok Aba's Kokotiam Shop -->
 <div id="shopModal" class="overlay centered hidden">
   <div class="modal-card">
     <h2 class="modal-title">☕ Tok Aba's Kokotiam</h2>
-    <p class="modal-sub">Unlimited permanent upgrades & Galaxy hero unlocks • Bank: <b style="color:var(--gold)">🪙 <span id="shopCoins">0</span></b></p>
+    <p class="modal-sub">Unlimited permanent upgrades &amp; Galaxy hero unlocks • Bank: <b style="color:var(--gold)">🪙 <span id="shopCoins">0</span></b></p>
     <div class="shop-grid" id="shopGrid"></div>
     <button class="btn secondary" id="closeShopBtn">Back to Heroes</button>
   </div>
@@ -332,7 +325,7 @@
 <div id="levelModal" class="overlay centered hidden">
   <div class="modal-card">
     <h2 class="modal-title" id="levelTitle">Level Up!</h2>
-    <p class="modal-sub">All weapons & artifacts upgrade infinitely • Evolve at <b>Lv.5 (Tier 2)</b> & <b>Lv.10 (Tier 3)</b>!</p>
+    <p class="modal-sub">All weapons &amp; artifacts upgrade infinitely • Evolve at <b>Lv.5 (Tier 2)</b> &amp; <b>Lv.10 (Tier 3)</b>!</p>
     <div class="choice-list" id="choiceList"></div>
   </div>
 </div>
@@ -341,7 +334,7 @@
 <div id="chestModal" class="overlay centered hidden">
   <div class="modal-card">
     <h2 class="modal-title" id="chestTitle">Power Sphera Chest!</h2>
-    <p class="modal-sub">Random artifacts, unlimited upgrades & evolutions unlocked!</p>
+    <p class="modal-sub">Random artifacts, unlimited upgrades &amp; evolutions unlocked!</p>
     <div class="chest-items" id="chestItems"></div>
     <button class="btn" id="chestCloseBtn">Awesome!</button>
   </div>
@@ -363,7 +356,7 @@
 <div id="authModal" class="overlay centered hidden">
   <div class="modal-card" style="max-width:410px;">
     <h2 class="modal-title">☁️ Cloud Account</h2>
-    <p class="modal-sub" id="authSub">Sign up or sign in to sync your Koko Coins on PC &amp; Mobile!</p>
+    <p class="modal-sub">Sign up or sign in to sync your Koko Coins on PC &amp; Mobile!</p>
     <div id="authFormWrap" class="auth-form">
       <input class="auth-input" id="authName" type="text" placeholder="Hero Name (for Sign Up)" maxlength="20" />
       <input class="auth-input" id="authEmail" type="email" placeholder="Email address" />
@@ -404,7 +397,16 @@
   'use strict';
 
   /* =========================================================
-     SAVE DATA (Unlimited upgrades in Tok Aba's Shop!)
+     👇 PASTE YOUR SUPABASE URL & ANON/PUBLISHABLE KEY HERE 👇
+     ========================================================= */
+  const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+  const SUPABASE_ANON_KEY = 'YOUR_ANON_OR_PUBLISHABLE_KEY';
+  const sb = (window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_PROJECT_ID'))
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+  /* =========================================================
+     SAVE DATA (Local fallback + Supabase Cloud Sync!)
      ========================================================= */
   const SAVE_KEY = 'boboiboy_survivors_v3';
   const defaultSave = () => ({
@@ -420,11 +422,6 @@
       save = { ...defaultSave(), ...parsed, upgrades: { ...defaultSave().upgrades, ...(parsed.upgrades || {}) } };
     }
   } catch {}
-  const SUPABASE_URL = 'https://vhptinuowjxlgdrnwsfz.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_E41CTj4E5SrSI-QYm3v7uQ_bz8muvt2';
-  const sb = (window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_PROJECT_ID'))
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-    : null;
 
   let sbUser = null;
   let sbTimer = null;
@@ -444,104 +441,25 @@
 
   async function pullSaveFromCloud() {
     if (!sb || !sbUser) return;
-    const { data, error } = await sb
-      .from('player_saves')
-      .select('save_data')
-      .eq('user_id', sbUser.id)
-      .maybeSingle();
-    if (error) { console.warn('Cloud load error:', error); return; }
-    if (data && data.save_data && typeof data.save_data.coins === 'number') {
-      // Merge: keep whichever save has MORE coins so you never lose progress!
-      const localCoins = save.coins || 0;
-      const cloudSave = data.save_data;
-      const mergedUpgrades = { ...defaultSave().upgrades };
-      for (const k of Object.keys(mergedUpgrades)) {
-        mergedUpgrades[k] = Math.max(save.upgrades[k] || 0, cloudSave.upgrades?.[k] || 0);
+    try {
+      const { data, error } = await sb.from('player_saves').select('save_data').eq('user_id', sbUser.id).maybeSingle();
+      if (error) { console.warn('Cloud load error:', error); return; }
+      if (data && data.save_data && typeof data.save_data.coins === 'number') {
+        const cloudSave = data.save_data;
+        const mergedUpgrades = { ...defaultSave().upgrades };
+        for (const k of Object.keys(mergedUpgrades)) {
+          mergedUpgrades[k] = Math.max(save.upgrades[k] || 0, cloudSave.upgrades?.[k] || 0);
+        }
+        save = {
+          coins: Math.max(save.coins || 0, cloudSave.coins || 0),
+          unlocked: [...new Set([...save.unlocked, ...(cloudSave.unlocked || [])])],
+          upgrades: mergedUpgrades
+        };
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
       }
-      const mergedUnlocked = [...new Set([...save.unlocked, ...(cloudSave.unlocked || [])])];
-      save = {
-        coins: Math.max(localCoins, cloudSave.coins || 0),
-        unlocked: mergedUnlocked,
-        upgrades: mergedUpgrades
-      };
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
-    }
-    await pushSaveToCloud();
-    buildCharGrid();
-    // --- Supabase Auth Modal Controls ---
-  function refreshAuthUI() {
-    const lbl = document.getElementById('acctLabel');
-    const fw = document.getElementById('authFormWrap');
-    const lw = document.getElementById('authLoggedWrap');
-    if (sbUser) {
-      const name = sbUser.user_metadata?.display_name || sbUser.email?.split('@')[0] || 'Hero';
-      lbl.textContent = name;
-      document.getElementById('loggedEmail').textContent = `${name} (${sbUser.email})`;
-      fw.classList.add('hidden'); lw.classList.remove('hidden');
-    } else {
-      lbl.textContent = 'Sign In';
-      fw.classList.remove('hidden'); lw.classList.add('hidden');
-    }
-  }
-  const setAuthMsg = (m, col = '#ffe066') => {
-    const el = document.getElementById('authStatus');
-    el.style.color = col; el.textContent = m;
-  };
-
-  document.getElementById('openAuthBtn').onclick = () => {
-    AudioFX.unlock(); refreshAuthUI();
-    setAuthMsg(sb ? '' : 'Paste your Supabase URL & anon key in index.html first!', '#ff922b');
-    document.getElementById('authModal').classList.remove('hidden');
-  };
-  document.getElementById('closeAuthBtn').onclick = () => document.getElementById('authModal').classList.add('hidden');
-
-  document.getElementById('signupBtn').onclick = async () => {
-    if (!sb) return setAuthMsg('Supabase keys missing in index.html!', '#ff4b5c');
-    const email = document.getElementById('authEmail').value.trim();
-    const password = document.getElementById('authPass').value;
-    const display_name = document.getElementById('authName').value.trim() || email.split('@')[0];
-    if (!email || password.length < 6) return setAuthMsg('Enter email & password (6+ chars).', '#ff922b');
-    setAuthMsg('Creating account...');
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name } } });
-    if (error) return setAuthMsg(error.message, '#ff4b5c');
-    sbUser = data.user;
-    if (data.session) {
-      await pullSaveFromCloud(); refreshAuthUI();
-      setAuthMsg('Account created & coins synced! 🎉', '#45e082');
-    } else {
-      setAuthMsg('Check your email to confirm, then Sign In!', '#45e082');
-    }
-  };
-
-  document.getElementById('loginBtn').onclick = async () => {
-    if (!sb) return setAuthMsg('Supabase keys missing in index.html!', '#ff4b5c');
-    const email = document.getElementById('authEmail').value.trim();
-    const password = document.getElementById('authPass').value;
-    if (!email || !password) return setAuthMsg('Enter your email & password.', '#ff922b');
-    setAuthMsg('Signing in...');
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return setAuthMsg(error.message, '#ff4b5c');
-    sbUser = data.user;
-    await pullSaveFromCloud(); refreshAuthUI();
-    setAuthMsg(`Welcome back! Synced 🪙 ${save.coins} coins!`, '#45e082');
-  };
-
-  document.getElementById('syncNowBtn').onclick = async () => {
-    setAuthMsg('Syncing...'); await pullSaveFromCloud();
-    setAuthMsg(`Synced! 🪙 ${save.coins} coins saved.`, '#45e082');
-  };
-
-  document.getElementById('logoutBtn').onclick = async () => {
-    if (sb) await sb.auth.signOut();
-    sbUser = null; refreshAuthUI(); setAuthMsg('Logged out.', '#aab3cc');
-  };
-
-  // Auto-restore login session when the page loads!
-  if (sb) {
-    sb.auth.getSession().then(async ({ data }) => {
-      if (data?.session?.user) { sbUser = data.session.user; await pullSaveFromCloud(); refreshAuthUI(); }
-    });
-  }
+      await pushSaveToCloud();
+      if (typeof buildCharGrid === 'function') buildCharGrid();
+    } catch (err) { console.warn('Cloud sync error:', err); }
   }
 
   function persistSave() {
@@ -602,184 +520,111 @@
   };
 
   /* =========================================================
-     STAGES & 7 BOBOIBOY ELEMENTAL STARTERS (3 TIERS EACH!)
+     STAGES, ELEMENTS, CHARACTERS, WEAPONS & BOSSES
      ========================================================= */
   const STAGES = [
-    { id: 'rintis',  name: 'Rintis Island', bg: '#1e3024', gridA: 'rgba(255,255,255,0.03)', gridB: 'rgba(0,0,0,0.06)', dot: 'rgba(255,215,100,0.11)' },
-    { id: 'tapops',  name: 'TAPOPS Station', bg: '#172033', gridA: 'rgba(80,200,255,0.04)', gridB: 'rgba(0,0,0,0.10)', dot: 'rgba(56,214,255,0.18)' },
+    { id: 'rintis',  name: 'Rintis Island',  bg: '#1e3024', gridA: 'rgba(255,255,255,0.03)', gridB: 'rgba(0,0,0,0.06)', dot: 'rgba(255,215,100,0.11)' },
+    { id: 'tapops',  name: 'TAPOPS Station', bg: '#172033', gridA: 'rgba(80,200,255,0.04)',  gridB: 'rgba(0,0,0,0.10)', dot: 'rgba(56,214,255,0.18)' },
     { id: 'rimbara', name: 'Rimbara Jungle', bg: '#142922', gridA: 'rgba(110,255,160,0.04)', gridB: 'rgba(0,0,0,0.08)', dot: 'rgba(110,255,140,0.18)' }
   ];
 
-  // BoBoiBoy's 7 Elementals & their full Tier 1 -> Tier 2 -> Tier 3 outfit + weapon chains
   const ELEMENTS = [
-    { id: 'lightning', label: 'Petir',  ico: '⚡', t1: 'lightning', t2: 'halilintar', t3: 'voltra',    chain: 'Petir → Halilintar → Voltra',    color: '#ffe14a' },
-    { id: 'wind',      label: 'Angin',  ico: '🌪️', t1: 'wind',      t2: 'taufan',     t3: 'beliung',   chain: 'Angin → Taufan → Beliung',       color: '#38b6ff' },
-    { id: 'earth',     label: 'Tanah',  ico: '🪨', t1: 'earth',     t2: 'gempa',      t3: 'kristal',   chain: 'Tanah → Gempa → Kristal',        color: '#f59f00' },
-    { id: 'fire',      label: 'Api',    ico: '🔥', t1: 'fire',      t2: 'blaze',      t3: 'supernova', chain: 'Api → Blaze → Supernova',        color: '#ff5722' },
-    { id: 'ice',       label: 'Air',    ico: '❄️', t1: 'ice',       t2: 'ais',        t3: 'blizzard',  chain: 'Air → Ais → Blizzard',           color: '#6ee7ff' },
-    { id: 'thorn',     label: 'Daun',   ico: '🌿', t1: 'thorn',     t2: 'duri',       t3: 'balak',     chain: 'Daun → Duri → Balak',            color: '#57e36f' },
-    { id: 'solar',     label: 'Cahaya', ico: '☀️', t1: 'solar',     t2: 'cahaya_s',   t3: 'gamma',     chain: 'Cahaya → Solar → Gamma',         color: '#fff282' }
+    { id: 'lightning', label: 'Petir',  ico: '⚡', chain: 'Petir → Halilintar → Voltra',  color: '#ffe14a' },
+    { id: 'wind',      label: 'Angin',  ico: '🌪️', chain: 'Angin → Taufan → Beliung',     color: '#38b6ff' },
+    { id: 'earth',     label: 'Tanah',  ico: '🪨', chain: 'Tanah → Gempa → Kristal',      color: '#f59f00' },
+    { id: 'fire',      label: 'Api',    ico: '🔥', chain: 'Api → Blaze → Supernova',      color: '#ff5722' },
+    { id: 'ice',       label: 'Air',    ico: '❄️', chain: 'Air → Ais → Blizzard',         color: '#6ee7ff' },
+    { id: 'thorn',     label: 'Daun',   ico: '🌿', chain: 'Daun → Duri → Balak',          color: '#57e36f' },
+    { id: 'solar',     label: 'Cahaya', ico: '☀️', chain: 'Cahaya → Solar → Gamma',       color: '#fff282' }
   ];
 
-  // BoBoiBoy chibi outfit palettes matching the reference sprites!
   const FORM_COLORS = {
     default:    { cap: '#ff6400', jacket: '#ff7b12', pants: '#4d4a2d', acc: '#ffe14a', crest: '#ffe14a', eye: '#1a1a1a', aura: null },
     lightning:  { cap: '#2b2b30', jacket: '#3b3b42', pants: '#232329', acc: '#ffe14a', crest: '#ffe14a', eye: '#1a1a1a', aura: null },
     halilintar: { cap: '#26262a', jacket: '#c92a2a', pants: '#2b2b30', acc: '#ff3b3b', crest: '#ff3b3b', eye: '#ff2b2b', aura: '#ff3b3b', blades: true },
     voltra:     { cap: '#121218', jacket: '#ff2e4c', pants: '#1a1a22', acc: '#ffe64a', crest: '#ffe64a', eye: '#ffe64a', aura: '#ffe64a', blades: true },
-
     wind:       { cap: '#1c539e', jacket: '#2272d9', pants: '#1a355e', acc: '#ffffff', crest: '#ffe14a', eye: '#1a1a1a', aura: null },
     taufan:     { cap: '#1d4ea8', jacket: '#2563eb', pants: '#1e3a8a', acc: '#e0f2fe', crest: '#ffd43b', eye: '#1d4ed8', aura: '#58d4ff' },
     beliung:    { cap: '#0b2545', jacket: '#38bdf8', pants: '#134074', acc: '#ffffff', crest: '#7df9ff', eye: '#7df9ff', aura: '#7df9ff' },
-
     earth:      { cap: '#52341c', jacket: '#9e622b', pants: '#3b2b1f', acc: '#ffd43b', crest: '#ffd43b', eye: '#1a1a1a', aura: null },
     gempa:      { cap: '#29292d', jacket: '#2b2b30', pants: '#222226', acc: '#ffaa22', crest: '#ffe14a', eye: '#f59f00', aura: '#ffaa22' },
     kristal:    { cap: '#1b1d33', jacket: '#6741d9', pants: '#2c1f4d', acc: '#ffd43b', crest: '#a5f3ff', eye: '#ffd43b', aura: '#d0bfff' },
-
     fire:       { cap: '#b52b14', jacket: '#e8590c', pants: '#2e1e19', acc: '#ffd43b', crest: '#ffd43b', eye: '#1a1a1a', aura: null },
     blaze:      { cap: '#ff4800', jacket: '#ff7b00', pants: '#261816', acc: '#ffe64a', crest: '#ff3b3b', eye: '#ff5722', aura: '#ff6a24' },
     supernova:  { cap: '#4f0b0b', jacket: '#ff2e2e', pants: '#1f0d0d', acc: '#fff3a1', crest: '#fff3a1', eye: '#ffe14a', aura: '#ffaa00' },
-
     ice:        { cap: '#1c7ed6', jacket: '#4dabf7', pants: '#183654', acc: '#e7f5ff', crest: '#a5f3ff', eye: '#1a1a1a', aura: null },
     ais:        { cap: '#0c8599', jacket: '#22b8cf', pants: '#103b4f', acc: '#ffffff', crest: '#99e9f2', eye: '#0c8599', aura: '#66e3ff' },
     blizzard:   { cap: '#0b4f6c', jacket: '#a5f3ff', pants: '#14445c', acc: '#ffffff', crest: '#e0ffff', eye: '#38d6ff', aura: '#b5f7ff' },
-
     thorn:      { cap: '#2b8a3e', jacket: '#40c057', pants: '#233b28', acc: '#d8f5a2', crest: '#ffe066', eye: '#1a1a1a', aura: null },
     duri:       { cap: '#1e6b2d', jacket: '#2f9e44', pants: '#1d2b1f', acc: '#a9e34b', crest: '#ffe066', eye: '#2f9e44', aura: '#57e36f' },
     balak:      { cap: '#3b281c', jacket: '#5c940d', pants: '#2b1e14', acc: '#c0eb75', crest: '#ffd43b', eye: '#8ce99a', aura: '#94d82d' },
-
     solar:      { cap: '#d99b00', jacket: '#fcc419', pants: '#40341a', acc: '#ffffff', crest: '#fff3bf', eye: '#1a1a1a', aura: null },
     cahaya_s:   { cap: '#f5f5f5', jacket: '#ffd43b', pants: '#e6e6e6', acc: '#ff922b', crest: '#ffe066', eye: '#ff922b', aura: '#fff08a' },
     gamma:      { cap: '#1a1a22', jacket: '#ffffff', pants: '#2b2b36', acc: '#ffd43b', crest: '#70f3ff', eye: '#ff922b', aura: '#fff3a1' }
   };
 
   const CHARACTERS = [
-    {
-      id: 'boboiboy', name: 'BoBoiBoy', icon: '⚡', color: '#ff8a1e',
-      weapon: 'lightning', hp: 118, speed: 230, might: 1.0, area: 1.0, cd: 0.90, armor: 0, luck: 1.0, count: 0,
-      desc: 'Pick ANY of 7 elements! Watch his outfit evolve T1 → T2 → T3!',
-      evoHint: 'Lv.5 → Tier 2 • Lv.10 → Tier 3 + Fusions!'
-    },
-    {
-      id: 'gopal', name: 'Gopal', icon: '🍔', color: '#42b862',
-      weapon: 'molecular', hp: 135, speed: 210, might: 1.0, area: 1.05, cd: 1.0, armor: 1, luck: 1.35, count: 0,
-      desc: 'Molecular Ray turns foes into healing food! +35% Luck',
-      evoHint: 'Molecular → Banquet (Lv.5) → Grand Feast (Lv.10)'
-    },
-    {
-      id: 'yaya', name: 'Yaya', icon: '🌸', color: '#ff5ea8',
-      weapon: 'gravity', hp: 138, speed: 218, might: 1.15, area: 1.25, cd: 1.0, armor: 1, luck: 1.0, count: 0,
-      desc: 'Super Strength & Gravity! +25% Area, +15% Might',
-      evoHint: 'Gravity → Max Gravity (Lv.5) → Zero-G Nova (Lv.10)'
-    },
-    {
-      id: 'ying', name: 'Ying', icon: '⏱️', color: '#2ea8ff',
-      weapon: 'time', hp: 105, speed: 268, might: 0.98, area: 1.0, cd: 0.85, armor: 0, luck: 1.05, count: 0,
-      desc: 'Time Manipulation: blazing Speed & -15% Cooldown!',
-      evoHint: 'Time → 1000 Steps (Lv.5) → Chrono Blitz (Lv.10)'
-    },
-    {
-      id: 'fang', name: 'Fang', icon: '🐯', color: '#8f4dff',
-      weapon: 'shadow', hp: 115, speed: 234, might: 1.1, area: 1.0, cd: 0.98, armor: 0, luck: 1.0, count: 1,
-      desc: 'Shadow Manipulation: +1 Summon & +10% Might',
-      evoHint: 'Tiger → Dragon (Lv.5) → Shadow Emperor (Lv.10)'
-    },
-    {
-      id: 'adudu', name: 'Adu Du & Probe', icon: '🤖', color: '#50c84b',
-      weapon: 'probe', hp: 145, speed: 208, might: 1.05, area: 1.0, cd: 0.95, armor: 3, luck: 1.05, count: 0,
-      desc: 'Green cube alien + saucer Probe drone! +3 Armor',
-      evoHint: 'Probe → Super Probe (Lv.5) → Mega Probe (Lv.10)'
-    },
-    {
-      id: 'kaizo', name: 'Captain Kaizo', icon: '⚔️', color: '#e63946', cost: 280,
-      weapon: 'sword', hp: 132, speed: 238, might: 1.25, area: 1.12, cd: 0.9, armor: 2, luck: 1.0, count: 0,
-      desc: 'Crimson Energy Mask commander! +25% Might, +2 Armor',
-      evoHint: 'Energy Sword → Overdrive (Lv.5) → Rebel Storm (Lv.10)'
-    },
-    {
-      id: 'saishielda', name: 'Sai & Shielda', icon: '🛡️', color: '#00a8e8', cost: 360,
-      weapon: 'shield', hp: 158, speed: 218, might: 1.05, area: 1.18, cd: 0.95, armor: 4, luck: 1.1, count: 1,
-      desc: 'TAPOPS twin defenders: orbiting Shields & +4 Armor!',
-      evoHint: 'Shield → Fortress (Lv.5) → Aegis Wall (Lv.10)'
-    }
+    { id: 'boboiboy',   name: 'BoBoiBoy',       icon: '⚡', weapon: 'lightning', hp: 118, speed: 230, might: 1.0,  area: 1.0,  cd: 0.90, armor: 0, luck: 1.0,  count: 0, desc: 'Pick ANY of 7 elements! Watch his outfit evolve T1 → T2 → T3!', evoHint: 'Lv.5 → Tier 2 • Lv.10 → Tier 3 + Fusions!' },
+    { id: 'gopal',      name: 'Gopal',          icon: '🍔', weapon: 'molecular', hp: 135, speed: 210, might: 1.0,  area: 1.05, cd: 1.0,  armor: 1, luck: 1.35, count: 0, desc: 'Molecular Ray turns foes into healing food! +35% Luck',           evoHint: 'Molecular → Banquet (Lv.5) → Grand Feast (Lv.10)' },
+    { id: 'yaya',       name: 'Yaya',           icon: '🌸', weapon: 'gravity',   hp: 138, speed: 218, might: 1.15, area: 1.25, cd: 1.0,  armor: 1, luck: 1.0,  count: 0, desc: 'Super Strength & Gravity! +25% Area, +15% Might',                 evoHint: 'Gravity → Max Gravity (Lv.5) → Zero-G Nova (Lv.10)' },
+    { id: 'ying',       name: 'Ying',           icon: '⏱️', weapon: 'time',      hp: 105, speed: 268, might: 0.98, area: 1.0,  cd: 0.85, armor: 0, luck: 1.05, count: 0, desc: 'Time Manipulation: blazing Speed & -15% Cooldown!',               evoHint: 'Time → 1000 Steps (Lv.5) → Chrono Blitz (Lv.10)' },
+    { id: 'fang',       name: 'Fang',           icon: '🐯', weapon: 'shadow',    hp: 115, speed: 234, might: 1.1,  area: 1.0,  cd: 0.98, armor: 0, luck: 1.0,  count: 1, desc: 'Shadow Manipulation: +1 Summon & +10% Might',                     evoHint: 'Tiger → Dragon (Lv.5) → Shadow Emperor (Lv.10)' },
+    { id: 'adudu',      name: 'Adu Du & Probe', icon: '🤖', weapon: 'probe',     hp: 145, speed: 208, might: 1.05, area: 1.0,  cd: 0.95, armor: 3, luck: 1.05, count: 0, desc: 'Green cube alien + saucer Probe drone! +3 Armor',                 evoHint: 'Probe → Super Probe (Lv.5) → Mega Probe (Lv.10)' },
+    { id: 'kaizo',      name: 'Captain Kaizo',  icon: '⚔️', weapon: 'sword',     hp: 132, speed: 238, might: 1.25, area: 1.12, cd: 0.9,  armor: 2, luck: 1.0,  count: 0, cost: 280, desc: 'Crimson Energy Mask commander! +25% Might, +2 Armor', evoHint: 'Energy Sword → Overdrive (Lv.5) → Rebel Storm (Lv.10)' },
+    { id: 'saishielda', name: 'Sai & Shielda',  icon: '🛡️', weapon: 'shield',    hp: 158, speed: 218, might: 1.05, area: 1.18, cd: 0.95, armor: 4, luck: 1.1,  count: 1, cost: 360, desc: 'TAPOPS twin defenders: orbiting Shields & +4 Armor!', evoHint: 'Shield → Fortress (Lv.5) → Aegis Wall (Lv.10)' }
   ];
 
-  /* =========================================================
-     WEAPONS: Tier 1 -> Tier 2 (Lv.5) -> Tier 3 (Lv.10) + Fusions!
-     All weapons ALSO upgrade infinitely past Lv.10!
-     ========================================================= */
   const WEAPONS = {
-    // --- LIGHTNING CHAIN: Petir -> Halilintar -> Voltra ---
-    lightning:  { name: 'Petir (Lightning)',  icon: '⚡', desc: 'Fast chaining lightning zaps',            baseDmg: 22, baseCd: 0.92, color: '#ffe14a', tier: 1, family: 'zap', evoTo: 'halilintar', evoLv: 5 },
-    halilintar: { name: 'Halilintar (T2)',    icon: '🔴', desc: 'Twin red lightning blades & storms!',     baseDmg: 42, baseCd: 0.68, color: '#ff3b52', tier: 2, family: 'zap', evoTo: 'voltra',     evoLv: 10 },
-    voltra:     { name: 'Voltra (T3)',        icon: '⛈️', desc: 'MAX TIER! Blazing hyper-volt storm!',     baseDmg: 74, baseCd: 0.44, color: '#ffe64a', tier: 3, family: 'zap' },
-
-    // --- WIND CHAIN: Angin -> Taufan -> Beliung ---
-    wind:       { name: 'Angin (Wind)',       icon: '💨', desc: 'Swirling wind gust pulls enemies in',     baseDmg: 19, baseCd: 1.38, color: '#58d4ff', tier: 1, family: 'wind', evoTo: 'taufan',  evoLv: 5 },
-    taufan:     { name: 'Taufan (T2)',        icon: '🌪️', desc: 'Twin roaring Cyclone tornadoes!',         baseDmg: 38, baseCd: 1.05, color: '#2596ff', tier: 2, family: 'wind', evoTo: 'beliung', evoLv: 10 },
-    beliung:    { name: 'Beliung (T3)',       icon: '🌀', desc: 'MAX TIER! Colossal hurricane vortex!',    baseDmg: 68, baseCd: 0.72, color: '#7df9ff', tier: 3, family: 'wind' },
-
-    // --- EARTH CHAIN: Tanah -> Gempa -> Kristal ---
-    earth:      { name: 'Tanah (Earth)',      icon: '🪨', desc: 'Radial rock tremors & knockback',         baseDmg: 27, baseCd: 1.55, color: '#d09b63', tier: 1, family: 'earth', evoTo: 'gempa',   evoLv: 5 },
-    gempa:      { name: 'Gempa (T2)',         icon: '🌋', desc: 'Massive twin Earthquake shockwaves!',     baseDmg: 52, baseCd: 1.15, color: '#ffaa22', tier: 2, family: 'earth', evoTo: 'kristal', evoLv: 10 },
-    kristal:    { name: 'Kristal (T3)',       icon: '💎', desc: 'MAX TIER! Shattering crystal nova rings!',baseDmg: 86, baseCd: 0.85, color: '#c8a2ff', tier: 3, family: 'earth' },
-
-    // --- FIRE CHAIN: Api -> Blaze -> Supernova ---
-    fire:       { name: 'Api (Fire)',         icon: '🔥', desc: 'Exploding blazing fireballs',             baseDmg: 28, baseCd: 1.28, color: '#ff6a24', tier: 1, family: 'fire', evoTo: 'blaze',     evoLv: 5 },
-    blaze:      { name: 'Blaze (T2)',         icon: '☄️', desc: 'Triple meteor blaze explosions!',         baseDmg: 52, baseCd: 0.92, color: '#ff4800', tier: 2, family: 'fire', evoTo: 'supernova', evoLv: 10 },
-    supernova:  { name: 'Supernova (T3)',     icon: '💥', desc: 'MAX TIER! Star-shattering fire barrage!', baseDmg: 88, baseCd: 0.62, color: '#ffdc40', tier: 3, family: 'fire' },
-
-    // --- ICE CHAIN: Air -> Ais -> Blizzard ---
-    ice:        { name: 'Air (Water)',        icon: '💧', desc: 'Piercing water/ice bolts + slow',         baseDmg: 21, baseCd: 1.10, color: '#6ee7ff', tier: 1, family: 'ice', evoTo: 'ais',      evoLv: 5 },
-    ais:        { name: 'Ais (T2)',           icon: '❄️', desc: 'Freezing faceted ice crystal fan!',       baseDmg: 42, baseCd: 0.82, color: '#22b8cf', tier: 2, family: 'ice', evoTo: 'blizzard', evoLv: 10 },
+    lightning:  { name: 'Petir (Lightning)',  icon: '⚡', desc: 'Fast chaining lightning zaps',             baseDmg: 22, baseCd: 0.92, color: '#ffe14a', tier: 1, family: 'zap', evoTo: 'halilintar', evoLv: 5 },
+    halilintar: { name: 'Halilintar (T2)',    icon: '🔴', desc: 'Twin red lightning blades & storms!',      baseDmg: 42, baseCd: 0.68, color: '#ff3b52', tier: 2, family: 'zap', evoTo: 'voltra',     evoLv: 10 },
+    voltra:     { name: 'Voltra (T3)',        icon: '⛈️', desc: 'MAX TIER! Blazing hyper-volt storm!',      baseDmg: 74, baseCd: 0.44, color: '#ffe64a', tier: 3, family: 'zap' },
+    wind:       { name: 'Angin (Wind)',       icon: '💨', desc: 'Swirling wind gust pulls enemies in',      baseDmg: 19, baseCd: 1.38, color: '#58d4ff', tier: 1, family: 'wind', evoTo: 'taufan',  evoLv: 5 },
+    taufan:     { name: 'Taufan (T2)',        icon: '🌪️', desc: 'Twin roaring Cyclone tornadoes!',          baseDmg: 38, baseCd: 1.05, color: '#2596ff', tier: 2, family: 'wind', evoTo: 'beliung', evoLv: 10 },
+    beliung:    { name: 'Beliung (T3)',       icon: '🌀', desc: 'MAX TIER! Colossal hurricane vortex!',     baseDmg: 68, baseCd: 0.72, color: '#7df9ff', tier: 3, family: 'wind' },
+    earth:      { name: 'Tanah (Earth)',      icon: '🪨', desc: 'Radial rock tremors & knockback',          baseDmg: 27, baseCd: 1.55, color: '#d09b63', tier: 1, family: 'earth', evoTo: 'gempa',   evoLv: 5 },
+    gempa:      { name: 'Gempa (T2)',         icon: '🌋', desc: 'Massive twin Earthquake shockwaves!',      baseDmg: 52, baseCd: 1.15, color: '#ffaa22', tier: 2, family: 'earth', evoTo: 'kristal', evoLv: 10 },
+    kristal:    { name: 'Kristal (T3)',       icon: '💎', desc: 'MAX TIER! Shattering crystal nova rings!', baseDmg: 86, baseCd: 0.85, color: '#c8a2ff', tier: 3, family: 'earth' },
+    fire:       { name: 'Api (Fire)',         icon: '🔥', desc: 'Exploding blazing fireballs',              baseDmg: 28, baseCd: 1.28, color: '#ff6a24', tier: 1, family: 'fire', evoTo: 'blaze',     evoLv: 5 },
+    blaze:      { name: 'Blaze (T2)',         icon: '☄️', desc: 'Triple meteor blaze explosions!',          baseDmg: 52, baseCd: 0.92, color: '#ff4800', tier: 2, family: 'fire', evoTo: 'supernova', evoLv: 10 },
+    supernova:  { name: 'Supernova (T3)',     icon: '💥', desc: 'MAX TIER! Star-shattering fire barrage!',  baseDmg: 88, baseCd: 0.62, color: '#ffdc40', tier: 3, family: 'fire' },
+    ice:        { name: 'Air (Water)',        icon: '💧', desc: 'Piercing water/ice bolts + slow',          baseDmg: 21, baseCd: 1.10, color: '#6ee7ff', tier: 1, family: 'ice', evoTo: 'ais',      evoLv: 5 },
+    ais:        { name: 'Ais (T2)',           icon: '❄️', desc: 'Freezing faceted ice crystal fan!',        baseDmg: 42, baseCd: 0.82, color: '#22b8cf', tier: 2, family: 'ice', evoTo: 'blizzard', evoLv: 10 },
     blizzard:   { name: 'Blizzard (T3)',      icon: '🌨️', desc: 'MAX TIER! Absolute-zero shattering storm!',baseDmg: 74, baseCd: 0.56, color: '#b5f7ff', tier: 3, family: 'ice' },
+    thorn:      { name: 'Daun (Leaf)',        icon: '🍃', desc: 'Snapping green leaf vines lash foes',      baseDmg: 24, baseCd: 1.06, color: '#57e36f', tier: 1, family: 'thorn', evoTo: 'duri',  evoLv: 5 },
+    duri:       { name: 'Duri (T2)',          icon: '🌿', desc: 'Long thorny whipping jungle vines!',       baseDmg: 46, baseCd: 0.78, color: '#2f9e44', tier: 2, family: 'thorn', evoTo: 'balak', evoLv: 10 },
+    balak:      { name: 'Balak (T3)',         icon: '🌲', desc: 'MAX TIER! Giant timber-root devastation!', baseDmg: 78, baseCd: 0.52, color: '#94d82d', tier: 3, family: 'thorn' },
+    solar:      { name: 'Cahaya (Light)',     icon: '✨', desc: 'Piercing golden light beam',               baseDmg: 34, baseCd: 1.65, color: '#fff08a', tier: 1, family: 'solar', evoTo: 'cahaya_s', evoLv: 5 },
+    cahaya_s:   { name: 'Solar (T2)',         icon: '☀️', desc: 'Twin blazing Solar devastation beams!',    baseDmg: 62, baseCd: 1.18, color: '#ffd43b', tier: 2, family: 'solar', evoTo: 'gamma',    evoLv: 10 },
+    gamma:      { name: 'Gamma (T3)',         icon: '🌟', desc: 'MAX TIER! Hyper-nova gamma ray prism!',    baseDmg: 105,baseCd: 0.80, color: '#70f3ff', tier: 3, family: 'solar' },
 
-    // --- THORN CHAIN: Daun -> Duri -> Balak ---
-    thorn:      { name: 'Daun (Leaf)',        icon: '🍃', desc: 'Snapping green leaf vines lash foes',     baseDmg: 24, baseCd: 1.06, color: '#57e36f', tier: 1, family: 'thorn', evoTo: 'duri',  evoLv: 5 },
-    duri:       { name: 'Duri (T2)',          icon: '🌿', desc: 'Long thorny whipping jungle vines!',      baseDmg: 46, baseCd: 0.78, color: '#2f9e44', tier: 2, family: 'thorn', evoTo: 'balak', evoLv: 10 },
-    balak:      { name: 'Balak (T3)',         icon: '🌲', desc: 'MAX TIER! Giant timber-root devastation!',baseDmg: 78, baseCd: 0.52, color: '#94d82d', tier: 3, family: 'thorn' },
+    molecular:     { name: 'Molecular Ray',       icon: '🍩', desc: 'Turns foes into edible healing snacks!',  baseDmg: 24, baseCd: 1.10, color: '#7dff9a', tier: 1, family: 'mol', evoTo: 'banquet',    evoLv: 5 },
+    banquet:       { name: 'Banquet Beam (T2)',   icon: '🍛', desc: 'Triple rainbow beams spawning feasts!',   baseDmg: 46, baseCd: 0.76, color: '#45e082', tier: 2, family: 'mol', evoTo: 'grandfeast', evoLv: 10 },
+    grandfeast:    { name: 'Grand Feast (T3)',    icon: '🍗', desc: 'MAX TIER! Non-stop snack barrage!',       baseDmg: 78, baseCd: 0.48, color: '#ffe04a', tier: 3, family: 'mol' },
+    gravity:       { name: 'Gravity Pulse',       icon: '🟣', desc: 'Crushing pink gravity field + slow',      baseDmg: 24, baseCd: 1.48, color: '#ff70b8', tier: 1, family: 'grav', evoTo: 'maxgravity', evoLv: 5 },
+    maxgravity:    { name: 'Max Gravity (T2)',    icon: '🌀', desc: 'Enormous crushing gravity vortex!',       baseDmg: 52, baseCd: 1.06, color: '#ff4da6', tier: 2, family: 'grav', evoTo: 'zerog',      evoLv: 10 },
+    zerog:         { name: 'Zero-G Nova (T3)',    icon: '🌸', desc: 'MAX TIER! Screen-shaking pink nova!',     baseDmg: 90, baseCd: 0.76, color: '#ffd4e8', tier: 3, family: 'grav' },
+    time:          { name: 'Time Blade',          icon: '⏳', desc: 'Rapid forward & backward slashes',        baseDmg: 20, baseCd: 0.72, color: '#45c7ff', tier: 1, family: 'time', evoTo: 'thousandsteps', evoLv: 5 },
+    thousandsteps: { name: '1000 Steps (T2)',     icon: '⚡', desc: '360° spinning time-blade flurry!',        baseDmg: 38, baseCd: 0.44, color: '#38d6ff', tier: 2, family: 'time', evoTo: 'chrono',        evoLv: 10 },
+    chrono:        { name: 'Chrono Blitz (T3)',   icon: '🕐', desc: 'MAX TIER! Relentless clock-slice storm!', baseDmg: 66, baseCd: 0.28, color: '#9cf6ff', tier: 3, family: 'time' },
+    shadow:        { name: 'Shadow Tiger',        icon: '🐯', desc: 'Homing shadow beasts hunt foes',          baseDmg: 25, baseCd: 1.32, color: '#b47aff', tier: 1, family: 'shadow', evoTo: 'shadowdragon', evoLv: 5 },
+    shadowdragon:  { name: 'Shadow Dragon (T2)',  icon: '🐉', desc: 'Serpentine giant homing dragons!',        baseDmg: 54, baseCd: 0.96, color: '#9b5de5', tier: 2, family: 'shadow', evoTo: 'shadowemp',    evoLv: 10 },
+    shadowemp:     { name: 'Shadow Emperor (T3)', icon: '👑', desc: 'MAX TIER! Pack of colossal dragons!',     baseDmg: 92, baseCd: 0.68, color: '#d8b6ff', tier: 3, family: 'shadow' },
+    probe:         { name: 'Probe Blaster',       icon: '🤖', desc: 'Saucer Probe hovers & fires lasers',      baseDmg: 19, baseCd: 0.74, color: '#e47dff', tier: 1, family: 'probe', evoTo: 'superprobe', evoLv: 5 },
+    superprobe:    { name: 'Super Probe (T2)',    icon: '🛸', desc: 'Twin lasers + explosive missiles!',       baseDmg: 40, baseCd: 0.50, color: '#c04dff', tier: 2, family: 'probe', evoTo: 'megaprobe',  evoLv: 10 },
+    megaprobe:     { name: 'Mega Probe (T3)',     icon: '👾', desc: 'MAX TIER! Quad lasers & homing rockets!', baseDmg: 72, baseCd: 0.34, color: '#ff70e0', tier: 3, family: 'probe' },
+    sword:         { name: 'Energy Sword',        icon: '⚔️', desc: 'Wide crimson blade arcs (Kaizo!)',        baseDmg: 32, baseCd: 0.94, color: '#ff4757', tier: 1, family: 'sword', evoTo: 'overdrive',  evoLv: 5 },
+    overdrive:     { name: 'Overdrive (T2)',      icon: '🔥', desc: 'Spinning red-gold blade storm!',          baseDmg: 58, baseCd: 0.66, color: '#ff3858', tier: 2, family: 'sword', evoTo: 'rebelstorm', evoLv: 10 },
+    rebelstorm:    { name: 'Rebel Storm (T3)',    icon: '🗡️', desc: 'MAX TIER! Endless crimson tempest!',      baseDmg: 96, baseCd: 0.42, color: '#ffe14a', tier: 3, family: 'sword' },
+    shield:        { name: 'Power Shield',        icon: '🛡️', desc: 'Orbiting boomerang shields',              baseDmg: 24, baseCd: 1.20, color: '#38d6ff', tier: 1, family: 'shield', evoTo: 'fortress', evoLv: 5 },
+    fortress:      { name: 'Fortress (T2)',       icon: '🏰', desc: 'Trio of homing Power Shields!',           baseDmg: 48, baseCd: 0.80, color: '#47f0ff', tier: 2, family: 'shield', evoTo: 'aegis',    evoLv: 10 },
+    aegis:         { name: 'Aegis Wall (T3)',     icon: '🔰', desc: 'MAX TIER! Storm of golden shields!',      baseDmg: 82, baseCd: 0.50, color: '#ffba08', tier: 3, family: 'shield' },
 
-    // --- SOLAR CHAIN: Cahaya -> Solar -> Gamma ---
-    solar:      { name: 'Cahaya (Light)',     icon: '✨', desc: 'Piercing golden light beam',              baseDmg: 34, baseCd: 1.65, color: '#fff08a', tier: 1, family: 'solar', evoTo: 'cahaya_s', evoLv: 5 },
-    cahaya_s:   { name: 'Solar (T2)',         icon: '☀️', desc: 'Twin blazing Solar devastation beams!',   baseDmg: 62, baseCd: 1.18, color: '#ffd43b', tier: 2, family: 'solar', evoTo: 'gamma',    evoLv: 10 },
-    gamma:      { name: 'Gamma (T3)',         icon: '🌟', desc: 'MAX TIER! Hyper-nova gamma ray prism!',   baseDmg: 105,baseCd: 0.80, color: '#70f3ff', tier: 3, family: 'solar' },
-
-    // --- FRIEND SIGNATURE 3-TIER CHAINS ---
-    molecular:  { name: 'Molecular Ray',      icon: '🍩', desc: 'Turns foes into edible healing snacks!',  baseDmg: 24, baseCd: 1.10, color: '#7dff9a', tier: 1, family: 'mol', evoTo: 'banquet',    evoLv: 5 },
-    banquet:    { name: 'Banquet Beam (T2)',  icon: '🍛', desc: 'Triple rainbow beams spawning feasts!',   baseDmg: 46, baseCd: 0.76, color: '#45e082', tier: 2, family: 'mol', evoTo: 'grandfeast', evoLv: 10 },
-    grandfeast: { name: 'Grand Feast (T3)',   icon: '🍗', desc: 'MAX TIER! Non-stop snack barrage!',       baseDmg: 78, baseCd: 0.48, color: '#ffe04a', tier: 3, family: 'mol' },
-
-    gravity:    { name: 'Gravity Pulse',      icon: '🟣', desc: 'Crushing pink gravity field + slow',      baseDmg: 24, baseCd: 1.48, color: '#ff70b8', tier: 1, family: 'grav', evoTo: 'maxgravity', evoLv: 5 },
-    maxgravity: { name: 'Max Gravity (T2)',   icon: '🌀', desc: 'Enormous crushing gravity vortex!',       baseDmg: 52, baseCd: 1.06, color: '#ff4da6', tier: 2, family: 'grav', evoTo: 'zerog',      evoLv: 10 },
-    zerog:      { name: 'Zero-G Nova (T3)',   icon: '🌸', desc: 'MAX TIER! Screen-shaking pink nova!',     baseDmg: 90, baseCd: 0.76, color: '#ffd4e8', tier: 3, family: 'grav' },
-
-    time:          { name: 'Time Blade',      icon: '⏳', desc: 'Rapid forward & backward slashes',        baseDmg: 20, baseCd: 0.72, color: '#45c7ff', tier: 1, family: 'time', evoTo: 'thousandsteps', evoLv: 5 },
-    thousandsteps: { name: '1000 Steps (T2)', icon: '⚡', desc: '360° spinning time-blade flurry!',        baseDmg: 38, baseCd: 0.44, color: '#38d6ff', tier: 2, family: 'time', evoTo: 'chrono',        evoLv: 10 },
-    chrono:        { name: 'Chrono Blitz (T3)',icon:'🕐', desc: 'MAX TIER! Relentless clock-slice storm!', baseDmg: 66, baseCd: 0.28, color: '#9cf6ff', tier: 3, family: 'time' },
-
-    shadow:       { name: 'Shadow Tiger',     icon: '🐯', desc: 'Homing shadow beasts hunt foes',          baseDmg: 25, baseCd: 1.32, color: '#b47aff', tier: 1, family: 'shadow', evoTo: 'shadowdragon', evoLv: 5 },
-    shadowdragon: { name: 'Shadow Dragon (T2)',icon:'🐉', desc: 'Serpentine giant homing dragons!',        baseDmg: 54, baseCd: 0.96, color: '#9b5de5', tier: 2, family: 'shadow', evoTo: 'shadowemp',    evoLv: 10 },
-    shadowemp:    { name: 'Shadow Emperor (T3)',icon:'👑',desc: 'MAX TIER! Pack of colossal dragons!',     baseDmg: 92, baseCd: 0.68, color: '#d8b6ff', tier: 3, family: 'shadow' },
-
-    probe:      { name: 'Probe Blaster',      icon: '🤖', desc: 'Saucer Probe hovers & fires lasers',      baseDmg: 19, baseCd: 0.74, color: '#e47dff', tier: 1, family: 'probe', evoTo: 'superprobe', evoLv: 5 },
-    superprobe: { name: 'Super Probe (T2)',   icon: '🛸', desc: 'Twin lasers + explosive missiles!',       baseDmg: 40, baseCd: 0.50, color: '#c04dff', tier: 2, family: 'probe', evoTo: 'megaprobe',  evoLv: 10 },
-    megaprobe:  { name: 'Mega Probe (T3)',    icon: '👾', desc: 'MAX TIER! Quad lasers & homing rockets!', baseDmg: 72, baseCd: 0.34, color: '#ff70e0', tier: 3, family: 'probe' },
-
-    sword:      { name: 'Energy Sword',       icon: '⚔️', desc: 'Wide crimson blade arcs (Kaizo!)',       baseDmg: 32, baseCd: 0.94, color: '#ff4757', tier: 1, family: 'sword', evoTo: 'overdrive',  evoLv: 5 },
-    overdrive:  { name: 'Overdrive (T2)',     icon: '🔥', desc: 'Spinning red-gold blade storm!',          baseDmg: 58, baseCd: 0.66, color: '#ff3858', tier: 2, family: 'sword', evoTo: 'rebelstorm', evoLv: 10 },
-    rebelstorm: { name: 'Rebel Storm (T3)',   icon: '🗡️', desc: 'MAX TIER! Endless crimson tempest!',      baseDmg: 96, baseCd: 0.42, color: '#ffe14a', tier: 3, family: 'sword' },
-
-    shield:     { name: 'Power Shield',       icon: '🛡️', desc: 'Orbiting boomerang shields',              baseDmg: 24, baseCd: 1.20, color: '#38d6ff', tier: 1, family: 'shield', evoTo: 'fortress', evoLv: 5 },
-    fortress:   { name: 'Fortress (T2)',      icon: '🏰', desc: 'Trio of homing Power Shields!',           baseDmg: 48, baseCd: 0.80, color: '#47f0ff', tier: 2, family: 'shield', evoTo: 'aegis',    evoLv: 10 },
-    aegis:      { name: 'Aegis Wall (T3)',    icon: '🔰', desc: 'MAX TIER! Storm of golden shields!',      baseDmg: 82, baseCd: 0.50, color: '#ffba08', tier: 3, family: 'shield' },
-
-    // --- ELEMENTAL FUSIONS (also upgradeable forever!) ---
-    frostfire:  { name: 'FrostFire',          icon: '💠', desc: 'FUSION! Exploding ice-fire barrages',     baseDmg: 68, baseCd: 0.68, color: '#7df9ff', tier: 3, family: 'frostfire', fusion: true },
-    glacier:    { name: 'Glacier',            icon: '🧊', desc: 'FUSION! Colossal ice-quake spikes',       baseDmg: 76, baseCd: 0.92, color: '#a5f3ff', tier: 3, family: 'glacier',   fusion: true },
-    supra:      { name: 'Supra',              icon: '🌠', desc: 'FUSION! Twin lightning-solar lasers',     baseDmg: 88, baseCd: 0.78, color: '#fff3a1', tier: 3, family: 'supra',     fusion: true },
-    sori:       { name: 'Sori',               icon: '🌻', desc: 'FUSION! Solar-charged golden vines',      baseDmg: 74, baseCd: 0.72, color: '#a7ff4f', tier: 3, family: 'sori',      fusion: true },
-    gentar:     { name: 'Gentar',             icon: '🔨', desc: 'FUSION! Thunder-quake lightning slams',   baseDmg: 84, baseCd: 0.86, color: '#ffdc40', tier: 3, family: 'gentar',    fusion: true },
-    rimba:      { name: 'Rimba',              icon: '⚡', desc: 'FUSION! Electrified jungle thorn storm',  baseDmg: 72, baseCd: 0.62, color: '#3cff9d', tier: 3, family: 'rimba',     fusion: true }
+    frostfire: { name: 'FrostFire', icon: '💠', desc: 'FUSION! Exploding ice-fire barrages',   baseDmg: 68, baseCd: 0.68, color: '#7df9ff', tier: 3, family: 'frostfire', fusion: true },
+    glacier:   { name: 'Glacier',   icon: '🧊', desc: 'FUSION! Colossal ice-quake spikes',     baseDmg: 76, baseCd: 0.92, color: '#a5f3ff', tier: 3, family: 'glacier',   fusion: true },
+    supra:     { name: 'Supra',     icon: '🌠', desc: 'FUSION! Twin lightning-solar lasers',   baseDmg: 88, baseCd: 0.78, color: '#fff3a1', tier: 3, family: 'supra',     fusion: true },
+    sori:      { name: 'Sori',      icon: '🌻', desc: 'FUSION! Solar-charged golden vines',    baseDmg: 74, baseCd: 0.72, color: '#a7ff4f', tier: 3, family: 'sori',      fusion: true },
+    gentar:    { name: 'Gentar',    icon: '🔨', desc: 'FUSION! Thunder-quake lightning slams', baseDmg: 84, baseCd: 0.86, color: '#ffdc40', tier: 3, family: 'gentar',    fusion: true },
+    rimba:     { name: 'Rimba',     icon: '⚡', desc: 'FUSION! Electrified jungle thorn storm',baseDmg: 72, baseCd: 0.62, color: '#3cff9d', tier: 3, family: 'rimba',     fusion: true }
   };
 
   const PASSIVES = {
@@ -796,7 +641,6 @@
     databot: { name: 'DataBot',        icon: '💾', desc: '+12% XP & +5% Crit / lv (∞)' }
   };
 
-  // Elemental Fusion recipes (combine any two matching weapon families at Lv.5+)
   const FUSION_RECIPES = [
     { famA: 'fire',  famB: 'ice',   result: 'frostfire', label: 'FrostFire Fusion!' },
     { famA: 'earth', famB: 'ice',   result: 'glacier',   label: 'Glacier Fusion!' },
@@ -806,18 +650,17 @@
     { famA: 'zap',   famB: 'thorn', result: 'rimba',     label: 'Rimba Fusion!' }
   ];
 
-  // ALL 10 VILLAINS FROM YOUR REFERENCE CHART!
   const BOSS_LIST = [
-    { at: 60,  id: 'probe',      name: 'Probe (Saucer Mode)',      hp: 1100, spd: 96,  r: 32, pattern: 'ring' },
-    { at: 120, id: 'adudu',      name: 'Adu Du',                   hp: 1750, spd: 104, r: 30, pattern: 'laser' },
-    { at: 180, id: 'ejojo',      name: 'Ejo Jo',                   hp: 2500, spd: 112, r: 33, pattern: 'laser' },
-    { at: 240, id: 'separo',     name: 'Captain Separo',           hp: 3400, spd: 102, r: 35, pattern: 'ring' },
-    { at: 300, id: 'jugglenaut', name: 'Jugglenaut',               hp: 4300, spd: 116, r: 36, pattern: 'juggle' },
-    { at: 360, id: 'borara',     name: 'Bora Ra (Black Hole!)',    hp: 5600, spd: 106, r: 38, pattern: 'vortex' },
-    { at: 420, id: 'reramos',    name: 'Reramos',                  hp: 6900, spd: 118, r: 38, pattern: 'ring' },
-    { at: 480, id: 'vargoba',    name: 'Captain Vargoba',          hp: 8400, spd: 110, r: 40, pattern: 'vortex' },
-    { at: 540, id: 'kirana',     name: "Kira'na",                  hp: 10200,spd: 128, r: 36, pattern: 'retakka' },
-    { at: 600, id: 'retakka',    name: "Retak'ka (Final Boss!)",  hp: 13500,spd: 122, r: 43, pattern: 'retakka', final: true }
+    { at: 60,  id: 'probe',      name: 'Probe (Saucer Mode)',     hp: 1100,  spd: 96,  r: 32, pattern: 'ring' },
+    { at: 120, id: 'adudu',      name: 'Adu Du',                  hp: 1750,  spd: 104, r: 30, pattern: 'laser' },
+    { at: 180, id: 'ejojo',      name: 'Ejo Jo',                  hp: 2500,  spd: 112, r: 33, pattern: 'laser' },
+    { at: 240, id: 'separo',     name: 'Captain Separo',          hp: 3400,  spd: 102, r: 35, pattern: 'ring' },
+    { at: 300, id: 'jugglenaut', name: 'Jugglenaut',              hp: 4300,  spd: 116, r: 36, pattern: 'juggle' },
+    { at: 360, id: 'borara',     name: 'Bora Ra (Black Hole!)',   hp: 5600,  spd: 106, r: 38, pattern: 'vortex' },
+    { at: 420, id: 'reramos',    name: 'Reramos',                 hp: 6900,  spd: 118, r: 38, pattern: 'ring' },
+    { at: 480, id: 'vargoba',    name: 'Captain Vargoba',         hp: 8400,  spd: 110, r: 40, pattern: 'vortex' },
+    { at: 540, id: 'kirana',     name: "Kira'na",                 hp: 10200, spd: 128, r: 36, pattern: 'retakka' },
+    { at: 600, id: 'retakka',    name: "Retak'ka (Final Boss!)", hp: 13500, spd: 122, r: 43, pattern: 'retakka', final: true }
   ];
 
   /* =========================================================
@@ -848,38 +691,25 @@
     const startWeapon = c.id === 'boboiboy' ? elemId : c.weapon;
     const maxHp = c.hp + save.upgrades.hp * 18;
     return {
-      char: c, stage: stg,
-      boboiboyForm: startWeapon,
-      time: 0, kills: 0, coins: 0,
-      endless: false, victoryDone: false,
-      spawnTimer: 0, chestTimer: 44,
-      bossIndex: 0, bannerTimer: 0, shake: 0,
-      camX: 0, camY: 0,
-      probe: { x: 44, y: -26, ang: 0 },
-      player: {
-        x: 0, y: 0, r: 16, facingX: 1, facingY: 0, moving: false,
-        hp: maxHp, maxHp, xp: 0, xpNeed: 18, level: 1,
-        invuln: 0, hitFlash: 0, bob: 0
-      },
+      char: c, stage: stg, boboiboyForm: startWeapon,
+      time: 0, kills: 0, coins: 0, endless: false, victoryDone: false,
+      spawnTimer: 0, chestTimer: 44, bossIndex: 0, bannerTimer: 0, shake: 0,
+      camX: 0, camY: 0, probe: { x: 44, y: -26, ang: 0 },
+      player: { x: 0, y: 0, r: 16, facingX: 1, facingY: 0, moving: false, hp: maxHp, maxHp, xp: 0, xpNeed: 18, level: 1, invuln: 0, hitFlash: 0, bob: 0 },
       weapons: [{ id: startWeapon, lv: 1, cd: 0.1 }],
-      passives: [],
-      enemies: [], projs: [], beams: [], whips: [], rings: [], tornadoes: [],
+      passives: [], enemies: [], projs: [], beams: [], whips: [], rings: [], tornadoes: [],
       gems: [], pickups: [], chests: [], particles: [], texts: [], enemyProjs: [], bosses: []
     };
   }
 
-  function getPassiveLv(id) {
-    const p = game.passives.find(x => x.id === id);
-    return p ? p.lv : 0;
-  }
+  function getPassiveLv(id) { const p = game.passives.find(x => x.id === id); return p ? p.lv : 0; }
 
   function stats() {
     const c = game.char, u = save.upgrades;
-    const carrotLv = getPassiveLv('carrot');
-    const dashLv = getPassiveLv('dashbot');
+    const carrotLv = getPassiveLv('carrot'), dashLv = getPassiveLv('dashbot');
     return {
       might:  c.might * (1 + u.might * 0.08) * (1 + getPassiveLv('biscuit') * 0.14),
-      area:   c.area * (1 + getPassiveLv('bellbot') * 0.12),
+      area:   Math.min(2.6, c.area * (1 + getPassiveLv('bellbot') * 0.12)),
       cdMult: Math.max(0.24, c.cd * Math.pow(0.96, u.cd) * Math.pow(0.93, getPassiveLv('watch')) * Math.pow(0.92, dashLv)),
       speed:  Math.min(480, c.speed * (1 + u.speed * 0.06) * (1 + getPassiveLv('motobot') * 0.09 + dashLv * 0.05)),
       armor:  c.armor + getPassiveLv('eggabot') * 2,
@@ -888,23 +718,16 @@
       xpMult: 1 + getPassiveLv('databot') * 0.12,
       crit:   Math.min(0.85, 0.08 + getPassiveLv('databot') * 0.05),
       count:  c.count + Math.floor(carrotLv / 2),
-      projSpd: 1 + carrotLv * 0.10
+      projSpd: 1 + Math.min(1.5, carrotLv * 0.10)
     };
   }
 
-  /* =========================================================
-     READY EVOLUTIONS (Lv.5 -> T2, Lv.10 -> T3) & FUSIONS
-     ========================================================= */
   function getReadyEvolutions() {
     const list = [];
-    // 1. Direct Tier 1->2 (Lv.5) & Tier 2->3 (Lv.10) evolutions
     for (const w of game.weapons) {
       const d = WEAPONS[w.id];
-      if (d.evoTo && w.lv >= d.evoLv) {
-        list.push({ type: 'tier', fromId: w.id, toId: d.evoTo, lv: w.lv, label: `${WEAPONS[d.evoTo].name}!` });
-      }
+      if (d.evoTo && w.lv >= d.evoLv) list.push({ type: 'tier', fromId: w.id, toId: d.evoTo, lv: w.lv, label: `${WEAPONS[d.evoTo].name}!` });
     }
-    // 2. Elemental Fusions (two matching families both Lv.5+)
     for (const f of FUSION_RECIPES) {
       const wa = game.weapons.find(w => WEAPONS[w.id].family === f.famA && w.lv >= 5);
       const wb = game.weapons.find(w => WEAPONS[w.id].family === f.famB && w.lv >= 5);
@@ -932,7 +755,7 @@
   }
 
   /* =========================================================
-     INPUT
+     INPUT (Keyboard + Mobile Virtual Thumbstick)
      ========================================================= */
   const keys = {};
   window.addEventListener('keydown', e => {
@@ -950,9 +773,14 @@
   window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
   const touch = { active: false, sx: 0, sy: 0, cx: 0, cy: 0 };
-  canvas.addEventListener('pointerdown', e => { AudioFX.unlock(); if (state === 'playing') { touch.active = true; touch.sx = touch.cx = e.clientX; touch.sy = touch.cy = e.clientY; } });
+  canvas.addEventListener('pointerdown', e => {
+    AudioFX.unlock();
+    if (state !== 'playing') return;
+    touch.active = true; touch.sx = touch.cx = e.clientX; touch.sy = touch.cy = e.clientY;
+  });
   window.addEventListener('pointermove', e => { if (touch.active) { touch.cx = e.clientX; touch.cy = e.clientY; } });
   window.addEventListener('pointerup', () => { touch.active = false; });
+  window.addEventListener('pointercancel', () => { touch.active = false; });
 
   function getMoveVec() {
     let x = 0, y = 0;
@@ -969,17 +797,14 @@
     return { x, y };
   }
 
-  /* =========================================================
-     HELPERS
-     ========================================================= */
   function showBanner(msg, dur = 3.0) { game.bannerTimer = dur; const b = document.getElementById('banner'); b.textContent = msg; b.classList.remove('hidden'); }
   function addText(x, y, txt, color = '#fff', size = 14) {
-    if (game.texts.length > 90) game.texts.shift();
+    if (game.texts.length > 85) game.texts.shift();
     game.texts.push({ x, y, txt, color, size, vy: -52 - Math.random() * 20, life: 0.62, max: 0.62 });
   }
   function burst(x, y, color, count = 8, spd = 120) {
     for (let i = 0; i < count; i++) {
-      if (game.particles.length > 280) break;
+      if (game.particles.length > 260) break;
       const a = Math.random() * Math.PI * 2, s = (0.35 + Math.random() * 0.85) * spd;
       game.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2.5 + Math.random() * 3.5, color, life: 0.28 + Math.random() * 0.26, max: 0.54 });
     }
@@ -1010,11 +835,11 @@
     else kind = Math.random() < 0.4 ? 'crystal' : 'pirate';
 
     const defs = {
-      drone:        { hp: 22, spd: 86, r: 14, dmg: 8,  xp: 6,  color: '#6b7799', eye: '#ff4b5c', shape: 'circle' },
-      recon:        { hp: 18, spd: 122, r: 12, dmg: 7, xp: 7,  color: '#3ea2ff', eye: '#fff',    shape: 'tri' },
-      multimonster: { hp: 62, spd: 78, r: 22, dmg: 12, xp: 14, color: '#8f44fd', eye: '#ffe14a', shape: 'blob', split: 1 },
-      petai:        { hp: 145, spd: 84, r: 24, dmg: 15, xp: 26, color: '#2ecc71', eye: '#ff3b52', shape: 'box', dropsChest: true },
-      gaga:         { hp: 98, spd: 72, r: 21, dmg: 16, xp: 15, color: '#6c4f99', eye: '#ff923b', shape: 'box' },
+      drone:        { hp: 22, spd: 86,  r: 14, dmg: 8,  xp: 6,  color: '#6b7799', eye: '#ff4b5c', shape: 'circle' },
+      recon:        { hp: 18, spd: 122, r: 12, dmg: 7,  xp: 7,  color: '#3ea2ff', eye: '#fff',    shape: 'tri' },
+      multimonster: { hp: 62, spd: 78,  r: 22, dmg: 12, xp: 14, color: '#8f44fd', eye: '#ffe14a', shape: 'blob', split: 1 },
+      petai:        { hp: 145,spd: 84,  r: 24, dmg: 15, xp: 26, color: '#2ecc71', eye: '#ff3b52', shape: 'box', dropsChest: true },
+      gaga:         { hp: 98, spd: 72,  r: 21, dmg: 16, xp: 15, color: '#6c4f99', eye: '#ff923b', shape: 'box' },
       kiki:         { hp: 38, spd: 148, r: 13, dmg: 11, xp: 11, color: '#e64980', eye: '#fff',    shape: 'tri' },
       pirate:       { hp: 68, spd: 108, r: 16, dmg: 14, xp: 15, color: '#e8590c', eye: '#ffe066', shape: 'circle' },
       crystal:      { hp: 94, spd: 118, r: 17, dmg: 17, xp: 20, color: '#45d9ff', eye: '#ff4b91', shape: 'diamond' }
@@ -1086,13 +911,13 @@
   }
 
   /* =========================================================
-     WEAPON FIRING (Maps all Tier 1/2/3 families cleanly!)
+     WEAPON FIRING
      ========================================================= */
   function fireWeapon(w) {
     const d = WEAPONS[w.id], fam = d.family, tier = d.tier;
     const st = stats(), p = game.player;
     const dmg = d.baseDmg * (1 + (w.lv - 1) * 0.18) * st.might;
-    const area = st.area * (1 + Math.min(2.2, (w.lv - 1) * 0.05 + (tier - 1) * 0.16));
+    const area = Math.min(2.6, st.area * (1 + Math.min(1.4, (w.lv - 1) * 0.04 + (tier - 1) * 0.14)));
     const extraCount = Math.min(10, st.count + Math.floor((w.lv - 1) / 3) + (tier - 1));
 
     const pushProj = (opts) => game.projs.push({
@@ -1102,9 +927,7 @@
     });
 
     if (fam === 'zap') {
-      const bolts = Math.min(8, tier + Math.floor(extraCount * 0.7));
-      const chains = 1 + tier * 2;
-      const hitSet = new Set();
+      const bolts = Math.min(8, tier + Math.floor(extraCount * 0.7)), chains = 1 + tier * 2, hitSet = new Set();
       for (let b = 0; b < bolts; b++) {
         let ox = p.x, oy = p.y;
         for (let c = 0; c < chains; c++) {
@@ -1112,16 +935,14 @@
           if (!tgt) break;
           hitSet.add(tgt);
           game.beams.push({ x1: ox, y1: oy, x2: tgt.x, y2: tgt.y, color: d.color, w: 3 + tier * 2, jagged: true, life: 0.2, max: 0.2 });
-          damageEnemy(tgt, dmg, 0, 0, d.color);
-          burst(tgt.x, tgt.y, d.color, 5 + tier, 130);
+          damageEnemy(tgt, dmg, 0, 0, d.color); burst(tgt.x, tgt.y, d.color, 5 + tier, 130);
           ox = tgt.x; oy = tgt.y;
         }
       }
-      // Halilintar & Voltra also swing twin red/gold lightning blades!
       if (tier >= 2) {
-        const a = Math.atan2(p.facingY, p.facingX);
-        for (let i = 0; i < (tier === 3 ? 4 : 2); i++) {
-          const ang = a + i * (Math.PI * 2 / (tier === 3 ? 4 : 2));
+        const a = Math.atan2(p.facingY, p.facingX), n = tier === 3 ? 4 : 2;
+        for (let i = 0; i < n; i++) {
+          const ang = a + i * (Math.PI * 2 / n);
           pushProj({ vx: Math.cos(ang) * 480, vy: Math.sin(ang) * 480, r: 19 * area, pierce: 99, life: 0.28, shape: 'slash', color: d.color });
         }
       }
@@ -1129,13 +950,12 @@
     } else if (fam === 'wind') {
       const cnt = Math.min(5, tier + Math.floor(extraCount / 2));
       for (let i = 0; i < cnt; i++) {
-        const t = findNearest(p.x, p.y, 520);
-        const ang = (t ? Math.atan2(t.y - p.y, t.x - p.x) : 0) + (i - (cnt - 1) / 2) * 0.55;
-        game.tornadoes.push({ x: p.x + Math.cos(ang) * 38, y: p.y + Math.sin(ang) * 38, vx: Math.cos(ang) * 150, vy: Math.sin(ang) * 150, r: (34 + tier * 10) * area, dmg, life: 2.5 + tier * 0.4, tick: 0, spin: 0, color: d.color });
+        const t = findNearest(p.x, p.y, 520), ang = (t ? Math.atan2(t.y - p.y, t.x - p.x) : 0) + (i - (cnt - 1) / 2) * 0.55;
+        game.tornadoes.push({ x: p.x + Math.cos(ang) * 38, y: p.y + Math.sin(ang) * 38, vx: Math.cos(ang) * 150, vy: Math.sin(ang) * 150, r: Math.min(95, (34 + tier * 10) * area), dmg, life: 2.5 + tier * 0.4, tick: 0, spin: 0, color: d.color });
       }
       AudioFX.wind();
     } else if (fam === 'earth' || fam === 'glacier' || fam === 'gentar') {
-      const rad = (115 + tier * 34) * area;
+      const rad = Math.min(340, (115 + tier * 34) * area);
       game.rings.push({ x: p.x, y: p.y, r: 16, maxR: rad, color: d.color, life: 0.42, max: 0.42, style: fam === 'glacier' ? 'spikes' : 'quake' });
       if (tier >= 2) game.rings.push({ x: p.x, y: p.y, r: 6, maxR: rad * 0.62, color: '#fff', life: 0.34, max: 0.34, style: 'wave' });
       if (fam === 'gentar' || tier === 3) {
@@ -1154,31 +974,23 @@
       }
       game.shake = Math.max(game.shake, 3 + tier * 2); AudioFX.gravity();
     } else if (fam === 'fire' || fam === 'frostfire') {
-      const ff = fam === 'frostfire';
-      const cnt = Math.min(9, tier + extraCount);
-      const t = findNearest(p.x, p.y, 600);
-      const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
+      const ff = fam === 'frostfire', cnt = Math.min(9, tier + extraCount);
+      const t = findNearest(p.x, p.y, 600), base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
       for (let i = 0; i < cnt; i++) {
         const ang = base + (i - (cnt - 1) / 2) * 0.24, spd = 360 * st.projSpd;
-        pushProj({
-          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (9 + tier * 2.5) * area,
-          pierce: tier, explode: (56 + tier * 22) * area, slow: ff ? 2.2 : 0,
-          shape: ff ? 'frostfire' : 'orb', color: ff ? (i % 2 ? '#66eeff' : '#ff6a24') : d.color, life: 1.5
-        });
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: Math.min(28, (9 + tier * 2.5) * area), pierce: tier, explode: (56 + tier * 22) * area, slow: ff ? 2.2 : 0, shape: ff ? 'frostfire' : 'orb', color: ff ? (i % 2 ? '#66eeff' : '#ff6a24') : d.color, life: 1.5 });
       }
       AudioFX.fire();
     } else if (fam === 'ice') {
-      const cnt = Math.min(10, 1 + tier + extraCount);
-      const t = findNearest(p.x, p.y, 600);
+      const cnt = Math.min(10, 1 + tier + extraCount), t = findNearest(p.x, p.y, 600);
       const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
       for (let i = 0; i < cnt; i++) {
         const ang = base + (i - (cnt - 1) / 2) * 0.18, spd = 440 * st.projSpd;
-        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (8 + tier * 1.5) * area, pierce: 2 + tier, slow: 2.0 + tier * 0.4, life: 1.35, shape: 'diamond' });
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: Math.min(22, (8 + tier * 1.5) * area), pierce: 2 + tier, slow: 2.0 + tier * 0.4, life: 1.35, shape: 'diamond' });
       }
       AudioFX.slash();
     } else if (fam === 'thorn' || fam === 'sori' || fam === 'rimba') {
-      const cnt = Math.min(8, 1 + tier + Math.floor(extraCount / 2));
-      const used = new Set();
+      const cnt = Math.min(8, 1 + tier + Math.floor(extraCount / 2)), used = new Set();
       for (let i = 0; i < cnt; i++) {
         const t = findNearest(p.x, p.y, 350 * area, used);
         const ang = t ? Math.atan2(t.y - p.y, t.x - p.x) : (Math.atan2(p.facingY, p.facingX) + (i - 1) * 0.65);
@@ -1214,94 +1026,79 @@
       }
       AudioFX.zap();
     } else if (fam === 'mol') {
-      const cnt = Math.min(9, tier + extraCount);
-      const t = findNearest(p.x, p.y, 580);
+      const cnt = Math.min(9, tier + extraCount), t = findNearest(p.x, p.y, 580);
       const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
       for (let i = 0; i < cnt; i++) {
         const ang = base + (i - (cnt - 1) / 2) * 0.2, spd = 400 * st.projSpd;
-        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (8 + tier * 2) * area, pierce: 1 + tier, transmute: true, shape: 'donut', color: tier >= 2 ? `hsl(${Math.random() * 360},90%,68%)` : '#7dff9a', life: 1.4 });
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: Math.min(24, (8 + tier * 2) * area), pierce: 1 + tier, transmute: true, shape: 'donut', color: tier >= 2 ? `hsl(${Math.random() * 360},90%,68%)` : '#7dff9a', life: 1.4 });
       }
       AudioFX.food();
     } else if (fam === 'grav') {
-      const rad = (130 + tier * 42) * area;
+      const rad = Math.min(360, (130 + tier * 42) * area);
       game.rings.push({ x: p.x, y: p.y, r: rad * 0.2, maxR: rad, color: d.color, life: 0.45, max: 0.45, style: 'rune' });
       for (const e of game.enemies) {
         if (e.dead) continue;
         const dist = Math.hypot(e.x - p.x, e.y - p.y);
-        if (dist <= rad + e.r) {
-          e.slow = 1.4 + tier * 0.7;
-          damageEnemy(e, dmg, ((e.x - p.x) / (dist || 1)) * 26, ((e.y - p.y) / (dist || 1)) * 26, d.color);
-        }
+        if (dist <= rad + e.r) { e.slow = 1.4 + tier * 0.7; damageEnemy(e, dmg, ((e.x - p.x) / (dist || 1)) * 26, ((e.y - p.y) / (dist || 1)) * 26, d.color); }
       }
       AudioFX.gravity();
     } else if (fam === 'time') {
-      const cnt = Math.min(12, tier === 1 ? 2 : tier * 3 + Math.floor(extraCount / 2));
+      const cnt = Math.min(12, tier === 1 ? 2 : tier * 3 + Math.floor(extraCount / 2)), base = Math.atan2(p.facingY, p.facingX);
       if (tier >= 2) game.rings.push({ x: p.x, y: p.y, r: 22, maxR: 110 * area, color: '#45d9ff', life: 0.26, max: 0.26, style: 'clock' });
-      const base = Math.atan2(p.facingY, p.facingX);
       for (let i = 0; i < cnt; i++) {
         const ang = tier >= 2 ? (i * Math.PI * 2 / cnt + game.time * 2.5) : (base + i * Math.PI);
-        pushProj({ vx: Math.cos(ang) * 540 * st.projSpd, vy: Math.sin(ang) * 540 * st.projSpd, r: (14 + tier * 2.5) * area, pierce: 99, life: 0.28, shape: 'slash' });
+        pushProj({ vx: Math.cos(ang) * 540 * st.projSpd, vy: Math.sin(ang) * 540 * st.projSpd, r: Math.min(34, (14 + tier * 2.5) * area), pierce: 99, life: 0.28, shape: 'slash' });
       }
       AudioFX.slash();
     } else if (fam === 'shadow') {
-      const cnt = Math.min(8, tier + extraCount);
+      const cnt = Math.min(7, tier + extraCount);
       for (let i = 0; i < cnt; i++) {
         const ang = (Math.PI * 2 * i / cnt) + Math.random() * 0.3, spd = (290 + tier * 35) * st.projSpd;
-        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (12 + tier * 3.5) * area, pierce: 3 + tier * 3, homing: true, life: 2.1 + tier * 0.4, shape: tier >= 2 ? 'dragon' : 'tiger', trail: [] });
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: Math.min(28, (12 + tier * 3) * area), pierce: 3 + tier * 3, homing: true, life: 2.0 + tier * 0.35, shape: tier >= 2 ? 'dragon' : 'tiger', trail: [] });
       }
       AudioFX.slash();
     } else if (fam === 'probe') {
-      const cnt = Math.min(8, tier + extraCount), o = game.probe;
-      const t = findNearest(o.x, o.y, 640);
+      const cnt = Math.min(8, tier + extraCount), o = game.probe, t = findNearest(o.x, o.y, 640);
       const base = t ? Math.atan2(t.y - o.y, t.x - o.x) : Math.atan2(p.facingY, p.facingX);
       for (let i = 0; i < cnt; i++) {
         const ang = base + (i - (cnt - 1) / 2) * 0.16, spd = 500 * st.projSpd;
-        pushProj({ x: o.x, y: o.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (7 + tier * 2) * area, pierce: tier, homing: tier >= 2 && i === 0, explode: tier >= 2 ? 46 * area : 0, life: 1.35 });
+        pushProj({ x: o.x, y: o.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: Math.min(20, (7 + tier * 2) * area), pierce: tier, homing: tier >= 2 && i === 0, explode: tier >= 2 ? 46 * area : 0, life: 1.35 });
       }
       AudioFX.zap();
     } else if (fam === 'sword') {
       const cnt = Math.min(8, tier === 1 ? 1 + Math.floor(extraCount / 2) : tier * 2 + Math.floor(extraCount / 2));
-      const t = findNearest(p.x, p.y, 380);
-      const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
+      const t = findNearest(p.x, p.y, 380), base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
       for (let i = 0; i < cnt; i++) {
         const ang = tier >= 2 ? (base + i * (Math.PI * 2 / cnt)) : base;
-        pushProj({ vx: Math.cos(ang) * 450, vy: Math.sin(ang) * 450, r: (20 + tier * 5) * area, pierce: 99, life: 0.34, shape: 'slash', color: i % 2 && tier >= 2 ? '#ffe14a' : '#ff3858' });
+        pushProj({ vx: Math.cos(ang) * 450, vy: Math.sin(ang) * 450, r: Math.min(40, (20 + tier * 5) * area), pierce: 99, life: 0.34, shape: 'slash', color: i % 2 && tier >= 2 ? '#ffe14a' : '#ff3858' });
       }
       AudioFX.slash();
     } else if (fam === 'shield') {
-      const cnt = Math.min(8, tier + extraCount);
-      const t = findNearest(p.x, p.y, 520);
+      const cnt = Math.min(8, tier + extraCount), t = findNearest(p.x, p.y, 520);
       const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.facingY, p.facingX);
       for (let i = 0; i < cnt; i++) {
         const ang = base + (i - (cnt - 1) / 2) * 0.32, spd = 390 * st.projSpd;
-        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: (12 + tier * 3) * area, pierce: 3 + tier * 3, homing: true, life: 1.9, shape: 'shield', color: i % 2 ? '#ffba08' : '#38d6ff' });
+        pushProj({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: Math.min(28, (12 + tier * 3) * area), pierce: 3 + tier * 3, homing: true, life: 1.9, shape: 'shield', color: i % 2 ? '#ffba08' : '#38d6ff' });
       }
       AudioFX.slash();
     }
   }
 
   /* =========================================================
-     UNLIMITED UPGRADES, TIER EVOLUTIONS & CHESTS
+     UNLIMITED UPGRADES & SAFE TREASURE CHESTS
      ========================================================= */
   function buildUpgradeChoices(count = 3) {
     const choices = [];
     for (const ev of getReadyEvolutions().slice(0, 1)) {
       const res = WEAPONS[ev.toId];
-      choices.push({
-        kind: 'evo', ev, icon: res.icon, name: res.name,
-        tag: ev.type === 'fusion' ? '⚡ ELEMENTAL FUSION!' : `★ TIER ${res.tier} EVOLUTION!`,
-        desc: res.desc, evo: true
-      });
+      choices.push({ kind: 'evo', ev, icon: res.icon, name: res.name, tag: ev.type === 'fusion' ? '⚡ ELEMENTAL FUSION!' : `★ TIER ${res.tier} EVOLUTION!`, desc: res.desc, evo: true });
     }
-
     const pool = [];
-    // UNLIMITED upgrades for EVERY owned weapon (no cap!)
     for (const w of game.weapons) {
       const d = WEAPONS[w.id];
       const nextNote = (d.evoTo && w.lv + 1 === d.evoLv) ? ` • Ready to evolve into ${WEAPONS[d.evoTo].name}!` : '';
       pool.push({ kind: 'w_up', id: w.id, icon: d.icon, name: `${d.name} Lv.${w.lv + 1}`, tag: 'Unlimited Upgrade', desc: `+18% DMG, +Area & extra proj${nextNote}`, evo: false });
     }
-    // New weapons
     if (game.weapons.length < 6) {
       for (const [id, d] of Object.entries(WEAPONS)) {
         if (d.tier === 1 && !game.weapons.some(w => WEAPONS[w.id].family === d.family)) {
@@ -1309,7 +1106,6 @@
         }
       }
     }
-    // UNLIMITED upgrades for EVERY owned artifact!
     for (const pa of game.passives) {
       const d = PASSIVES[pa.id];
       pool.push({ kind: 'p_up', id: pa.id, icon: d.icon, name: `${d.name} Lv.${pa.lv + 1}`, tag: 'Artifact Upgrade (∞)', desc: d.desc, evo: false });
@@ -1344,7 +1140,7 @@
     choices.forEach((ch, idx) => {
       const el = document.createElement('div');
       el.className = 'choice' + (ch.evo ? ' evo' : '');
-      el.innerHTML = `<div class="choice-top"><div class="choice-icon">${ch.icon}</div><div><div class="choice-tag">${ch.tag}</div><div class="choice-name">${ch.name}</div></div></div><div class="choice-desc">${ch.desc}</div><div class="choice-key">Press ${idx + 1} or click</div>`;
+      el.innerHTML = `<div class="choice-top"><div class="choice-icon">${ch.icon}</div><div><div class="choice-tag">${ch.tag}</div><div class="choice-name">${ch.name}</div></div></div><div class="choice-desc">${ch.desc}</div><div class="choice-key">Press ${idx + 1} or tap</div>`;
       el.onclick = () => { applyChoice(ch); document.getElementById('levelModal').classList.add('hidden'); state = 'playing'; updateHUD(); };
       list.appendChild(el);
     });
@@ -1357,32 +1153,25 @@
     const roll = Math.random() * stats().luck;
     const itemCount = roll > 1.25 ? 5 : (roll > 0.68 ? 3 : 1);
     const rewards = [];
-
-    // Guaranteed evolution/fusion first if ready!
     const ready = getReadyEvolutions();
     if (ready.length > 0) {
       const ev = ready[0], res = WEAPONS[ev.toId];
       applyEvolution(ev);
       rewards.push({ icon: res.icon, name: res.name, desc: ev.type === 'fusion' ? 'FUSION!' : `TIER ${res.tier}!`, evo: true });
     }
-
-    // Safety cap: max 12 attempts so this loop can NEVER freeze the browser!
     let safety = 0;
     while (rewards.length < itemCount && safety++ < 12) {
-      // Ask for 4 choices instead of 1, so filtering out 'evo' still leaves upgrades!
       const opts = buildUpgradeChoices(4).filter(c => c.kind !== 'evo');
       if (opts.length > 0) {
         applyChoice(opts[0]);
         rewards.push({ icon: opts[0].icon, name: opts[0].name, desc: opts[0].tag, evo: false });
       } else {
-        // Fallback reward if nothing else is available (guaranteed exit!)
         const bonusCoins = 35 + Math.floor(Math.random() * 45);
         game.coins += bonusCoins;
         game.player.hp = Math.min(game.player.maxHp, game.player.hp + 20);
         rewards.push({ icon: '🪙', name: `+${bonusCoins} Coins`, desc: '& +20 HP', evo: false });
       }
     }
-
     const wrap = document.getElementById('chestItems'); wrap.innerHTML = '';
     rewards.forEach((rw, i) => {
       const div = document.createElement('div');
@@ -1465,7 +1254,7 @@
 
     for (let i = game.projs.length - 1; i >= 0; i--) {
       const pr = game.projs[i]; pr.life -= dt;
-      if (pr.trail) { pr.trail.push({ x: pr.x, y: pr.y }); if (pr.trail.length > (pr.shape === 'dragon' ? 12 : 6)) pr.trail.shift(); }
+      if (pr.trail) { pr.trail.push({ x: pr.x, y: pr.y }); if (pr.trail.length > (pr.shape === 'dragon' ? 9 : 5)) pr.trail.shift(); }
       if (pr.homing) {
         const t = findNearest(pr.x, pr.y, 480, pr.hitSet);
         if (t) { const spd = Math.hypot(pr.vx, pr.vy), ta = Math.atan2(t.y - pr.y, t.x - pr.x); pr.vx += (Math.cos(ta) * spd - pr.vx) * dt * 6.5; pr.vy += (Math.sin(ta) * spd - pr.vy) * dt * 6.5; }
@@ -1564,35 +1353,27 @@
   }
 
   /* =========================================================
-     CHIBI OUTLINED CHARACTER MODELS (Matching Your References!)
+     CHIBI OUTLINED CHARACTER MODELS
      ========================================================= */
   function drawCharacterSprite(cctx, id, x, y, scale = 1, facingX = 1, walkPhase = 0, moving = false, flash = false, formKey = 'default') {
     cctx.save();
-    cctx.translate(x, y);
-    cctx.scale(scale, scale);
-
+    cctx.translate(x, y); cctx.scale(scale, scale);
     const bob = moving ? Math.sin(walkPhase) * 2.5 : Math.sin(performance.now() * 0.005) * 1.1;
     const leg = moving ? Math.sin(walkPhase) * 5.5 : 0;
     const dir = facingX >= 0 ? 1 : -1;
 
-    // Ground shadow
     cctx.fillStyle = 'rgba(0,0,0,0.36)';
     cctx.beginPath(); cctx.ellipse(0, 20, 14, 5.5, 0, 0, Math.PI * 2); cctx.fill();
     cctx.translate(0, bob);
 
-    if (flash) {
-      cctx.fillStyle = '#fff'; cctx.beginPath(); cctx.arc(0, -3, 18, 0, Math.PI * 2); cctx.fill();
-      cctx.restore(); return;
-    }
+    if (flash) { cctx.fillStyle = '#fff'; cctx.beginPath(); cctx.arc(0, -3, 18, 0, Math.PI * 2); cctx.fill(); cctx.restore(); return; }
 
     cctx.lineJoin = 'round'; cctx.lineCap = 'round';
     cctx.strokeStyle = '#0c0c10'; cctx.lineWidth = 2.6;
 
-    // Chibi legs & shoes
     cctx.fillStyle = id === 'boboiboy' ? (FORM_COLORS[formKey]?.pants || '#2b2b30') : (id === 'yaya' ? '#f5f5f5' : '#25283a');
     cctx.beginPath(); cctx.roundRect(-8 + leg * 0.45, 9, 6.5, 9, 3); cctx.fill(); cctx.stroke();
     cctx.beginPath(); cctx.roundRect(1.5 - leg * 0.45, 9, 6.5, 9, 3); cctx.fill(); cctx.stroke();
-
     cctx.scale(dir, 1);
 
     const eyes = (ex = 2, ey = -5, color = '#111') => {
@@ -1603,110 +1384,76 @@
 
     if (id === 'boboiboy') {
       const fc = FORM_COLORS[formKey] || FORM_COLORS.default;
-      // Glowing aura ring for Tier 2 & Tier 3!
       if (fc.aura) {
         cctx.save(); cctx.strokeStyle = fc.aura; cctx.lineWidth = 2.5; cctx.globalAlpha = 0.7;
-        cctx.beginPath(); cctx.arc(0, -2, 22 + Math.sin(performance.now() * 0.01) * 2, 0, Math.PI * 2); cctx.stroke();
-        cctx.restore();
+        cctx.beginPath(); cctx.arc(0, -2, 22 + Math.sin(performance.now() * 0.01) * 2, 0, Math.PI * 2); cctx.stroke(); cctx.restore();
       }
-      // Twin Red/Gold Halilintar/Voltra Lightning Blades!
       if (fc.blades) {
         cctx.strokeStyle = fc.crest; cctx.lineWidth = 4;
         cctx.beginPath(); cctx.moveTo(11, 5); cctx.lineTo(25, -9); cctx.stroke();
         cctx.beginPath(); cctx.moveTo(-11, 6); cctx.lineTo(-22, 16); cctx.stroke();
         cctx.strokeStyle = '#0c0c10'; cctx.lineWidth = 2.6;
       }
-      // Jacket torso (chibi style!)
       cctx.fillStyle = fc.jacket; cctx.beginPath(); cctx.roundRect(-10, 1, 20, 11, 4); cctx.fill(); cctx.stroke();
       cctx.fillStyle = fc.acc; cctx.fillRect(-2.5, 2, 5, 9);
-      // Power Watch on wrist
       cctx.fillStyle = '#ffe14a'; cctx.beginPath(); cctx.arc(10, 7, 3, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
-      // Big cute chibi head
       cctx.fillStyle = '#ffe0c2'; cctx.beginPath(); cctx.arc(0, -7, 13.5, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
-      // Hair fringe
       cctx.fillStyle = '#18181c'; cctx.beginPath(); cctx.moveTo(-6, -13); cctx.lineTo(-1, -7); cctx.lineTo(4, -12); cctx.lineTo(8, -7); cctx.lineTo(10, -14); cctx.closePath(); cctx.fill();
       eyes(2, -5.5, fc.eye);
-      // Smirk mouth
-      cctx.strokeStyle = '#18181c'; cctx.lineWidth = 2;
-      cctx.beginPath(); cctx.moveTo(-1, 1); cctx.quadraticCurveTo(3, 2.5, 6, 0); cctx.stroke();
-      // Iconic Cap with 3 WHITE SPIKES (from your pixel chibi references!)
+      cctx.strokeStyle = '#18181c'; cctx.lineWidth = 2; cctx.beginPath(); cctx.moveTo(-1, 1); cctx.quadraticCurveTo(3, 2.5, 6, 0); cctx.stroke();
       cctx.fillStyle = fc.cap; cctx.strokeStyle = '#0c0c10'; cctx.lineWidth = 2.6;
       cctx.beginPath(); cctx.arc(0, -10.5, 14.2, Math.PI * 0.96, Math.PI * 0.04); cctx.closePath(); cctx.fill(); cctx.stroke();
-      // 3 white dino cap spikes along top!
       cctx.fillStyle = '#ffffff';
       for (const [sx, sy, h] of [[-11, -18, 6], [-4, -22, 8], [4, -22, 6.5]]) {
         cctx.beginPath(); cctx.moveTo(sx - 3, sy + 2); cctx.lineTo(sx, sy - h); cctx.lineTo(sx + 3.5, sy + 2); cctx.closePath(); cctx.fill(); cctx.stroke();
       }
-      // Cap emblem stripe & brim
       cctx.fillStyle = fc.crest; cctx.beginPath(); cctx.moveTo(2, -17); cctx.lineTo(8, -14); cctx.lineTo(5, -11); cctx.closePath(); cctx.fill();
       cctx.fillStyle = fc.acc; cctx.beginPath(); cctx.ellipse(9, -10, 8.5, 3.2, 0.2, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
     } else if (id === 'gopal') {
-      // Galaxy Season 2 brown utility vest over green-yellow shirt!
       cctx.fillStyle = '#2f9e44'; cctx.beginPath(); cctx.roundRect(-12, 1, 24, 12, 5); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ffd43b'; cctx.fillRect(-12, 2, 5, 5); cctx.fillRect(7, 2, 5, 5);
       cctx.fillStyle = '#9c7147'; cctx.fillRect(-8, 1, 16, 11); cctx.strokeRect(-8, 1, 16, 11);
       cctx.fillStyle = '#b97c50'; cctx.beginPath(); cctx.arc(0, -7, 13.8, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
-      // Backward red cap!
       cctx.fillStyle = '#c92a2a'; cctx.beginPath(); cctx.arc(0, -11, 13.8, Math.PI, 0); cctx.closePath(); cctx.fill(); cctx.stroke();
       cctx.beginPath(); cctx.ellipse(-11, -11, 6, 2.8, -0.2, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
-      eyes(2, -6);
-      cctx.fillStyle = '#1b1d2b'; cctx.beginPath(); cctx.arc(2, -0.5, 4.2, 0, Math.PI); cctx.fill();
+      eyes(2, -6); cctx.fillStyle = '#1b1d2b'; cctx.beginPath(); cctx.arc(2, -0.5, 4.2, 0, Math.PI); cctx.fill();
     } else if (id === 'yaya') {
-      // Galaxy Season 2 Pink tunic + yellow belt + explorer hat + yellow goggles!
       cctx.fillStyle = '#ff6aa8'; cctx.beginPath(); cctx.roundRect(-10, 1, 20, 11, 5); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ffe04a'; cctx.fillRect(-10, 6, 20, 3);
-      // Pink hijab framing face + white flower pin
       cctx.fillStyle = '#ff80b5'; cctx.beginPath(); cctx.arc(-1, -7, 14.5, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ffe0c2'; cctx.beginPath(); cctx.arc(1.5, -6, 10.2, 0, Math.PI * 2); cctx.fill();
       eyes(2.5, -6);
-      // Explorer hat + yellow goggles perched on top!
       cctx.fillStyle = '#d64579'; cctx.beginPath(); cctx.arc(0, -14, 13, Math.PI, 0); cctx.closePath(); cctx.fill(); cctx.stroke();
       cctx.beginPath(); cctx.ellipse(0, -13.5, 16, 3.2, 0, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ffd43b'; cctx.fillRect(-7, -20, 6, 5); cctx.strokeRect(-7, -20, 6, 5); cctx.fillRect(1, -20, 6, 5); cctx.strokeRect(1, -20, 6, 5);
     } else if (id === 'ying') {
-      // Galaxy Season 2 Yellow suit + grey tactical vest + cyan bow headband + round glasses!
       cctx.fillStyle = '#ffd43b'; cctx.beginPath(); cctx.roundRect(-9.5, 1, 19, 11, 5); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#495057'; cctx.fillRect(-6, 1, 12, 10); cctx.strokeRect(-6, 1, 12, 10);
       cctx.fillStyle = '#25283a'; cctx.beginPath(); cctx.arc(-1, -8, 14, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
-      // Cyan/yellow side hair bow
       cctx.fillStyle = '#38d6ff'; cctx.beginPath(); cctx.ellipse(-13, -12, 5.5, 3, -0.5, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ffe6d2'; cctx.beginPath(); cctx.arc(1, -6.5, 11, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
       eyes(2, -6.5);
-      // Iconic round glasses
       cctx.strokeStyle = '#1b1d2b'; cctx.lineWidth = 2;
       cctx.beginPath(); cctx.arc(-2, -6.5, 4.4, 0, Math.PI * 2); cctx.stroke();
       cctx.beginPath(); cctx.arc(6.5, -6.5, 4.4, 0, Math.PI * 2); cctx.stroke();
     } else if (id === 'fang') {
-      // Galaxy Season 2 crimson long coat + spiky indigo hair + cyan visor + white earpiece!
       cctx.fillStyle = '#b01e38'; cctx.beginPath(); cctx.moveTo(-11, 1); cctx.lineTo(-16, 16); cctx.lineTo(13, 15); cctx.lineTo(10, 1); cctx.closePath(); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#2b2d42'; cctx.fillRect(-5, 1, 10, 11);
       cctx.fillStyle = '#ffe5d4'; cctx.beginPath(); cctx.arc(0, -7, 12.2, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
-      // Spiky dark indigo hair
-      cctx.fillStyle = '#361f70';
-      cctx.beginPath();
-      cctx.moveTo(-13, -8); cctx.lineTo(-16, -20); cctx.lineTo(-6, -15);
-      cctx.lineTo(0, -26); cctx.lineTo(6, -16); cctx.lineTo(15, -22); cctx.lineTo(13, -8);
-      cctx.closePath(); cctx.fill(); cctx.stroke();
-      // White earpiece + cyan visor glasses!
+      cctx.fillStyle = '#361f70'; cctx.beginPath(); cctx.moveTo(-13, -8); cctx.lineTo(-16, -20); cctx.lineTo(-6, -15); cctx.lineTo(0, -26); cctx.lineTo(6, -16); cctx.lineTo(15, -22); cctx.lineTo(13, -8); cctx.closePath(); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ffffff'; cctx.fillRect(-14, -11, 5, 8); cctx.strokeRect(-14, -11, 5, 8);
       cctx.fillStyle = '#38d6ff'; cctx.beginPath(); cctx.roundRect(-6, -10.5, 16, 6.2, 2); cctx.fill(); cctx.stroke();
     } else if (id === 'adudu') {
-      // Red commander jacket + green cube head + two antennae + sunglasses!
       cctx.fillStyle = '#c92a2a'; cctx.beginPath(); cctx.roundRect(-10, 2, 20, 10, 4); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ffe14a'; cctx.fillRect(-10, 5, 20, 3);
       cctx.fillStyle = '#55cc48'; cctx.beginPath(); cctx.roundRect(-13, -20, 26, 23, 3); cctx.fill(); cctx.stroke();
-      // Antennae
-      cctx.strokeStyle = '#3aa630'; cctx.lineWidth = 3;
-      cctx.beginPath(); cctx.moveTo(-7, -20); cctx.lineTo(-10, -27); cctx.moveTo(7, -20); cctx.lineTo(10, -27); cctx.stroke();
-      // Cool dark sunglasses
-      cctx.fillStyle = '#111'; cctx.strokeStyle = '#000'; cctx.lineWidth = 2;
-      cctx.beginPath(); cctx.roundRect(-9, -14, 20, 7, 2); cctx.fill();
+      cctx.strokeStyle = '#3aa630'; cctx.lineWidth = 3; cctx.beginPath(); cctx.moveTo(-7, -20); cctx.lineTo(-10, -27); cctx.moveTo(7, -20); cctx.lineTo(10, -27); cctx.stroke();
+      cctx.fillStyle = '#111'; cctx.beginPath(); cctx.roundRect(-9, -14, 20, 7, 2); cctx.fill();
     } else if (id === 'kaizo') {
       cctx.fillStyle = '#c1121f'; cctx.beginPath(); cctx.moveTo(-9, 1); cctx.lineTo(-20, 17); cctx.lineTo(-2, 14); cctx.closePath(); cctx.fill();
       cctx.fillStyle = '#1d3557'; cctx.beginPath(); cctx.roundRect(-10.5, 1, 21, 11, 5); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ffe5d4'; cctx.beginPath(); cctx.arc(0, -7, 12.2, 0, Math.PI * 2); cctx.fill(); cctx.stroke();
-      cctx.fillStyle = '#1f2340';
-      cctx.beginPath(); cctx.moveTo(-13, -8); cctx.lineTo(-10, -24); cctx.lineTo(-1, -17); cctx.lineTo(7, -24); cctx.lineTo(13, -8); cctx.closePath(); cctx.fill(); cctx.stroke();
+      cctx.fillStyle = '#1f2340'; cctx.beginPath(); cctx.moveTo(-13, -8); cctx.lineTo(-10, -24); cctx.lineTo(-1, -17); cctx.lineTo(7, -24); cctx.lineTo(13, -8); cctx.closePath(); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#ff3858'; cctx.beginPath(); cctx.roundRect(-8, -11, 19, 7, 3); cctx.fill(); cctx.stroke();
       cctx.fillStyle = '#fff'; cctx.fillRect(-3, -9, 10, 2);
     } else if (id === 'saishielda') {
@@ -1721,20 +1468,14 @@
     cctx.restore();
   }
 
-  /* =========================================================
-     CUSTOM BOSS DRAWING (ALL 10 VILLAINS!)
-     ========================================================= */
   function drawBoss(e) {
     const r = e.r;
     ctx.save(); ctx.translate(e.x, e.y + Math.sin(e.wobble) * 2.5);
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.beginPath(); ctx.ellipse(0, r * 0.9, r * 0.95, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, r * 0.9, r * 0.95, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = e.hitFlash > 0 ? '#fff' : '#ffe04a'; ctx.lineWidth = 3.5;
 
     if (e.bossId === 'probe') {
-      // Saucer-shaped purple Probe with orange eyes & toothy grin!
-      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#5f46a8';
-      ctx.beginPath(); ctx.ellipse(0, 0, r * 1.1, r * 0.72, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#5f46a8'; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.1, r * 0.72, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ff8800';
       ctx.beginPath(); ctx.moveTo(-16, -8); ctx.lineTo(-4, -2); ctx.lineTo(-16, 0); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(4, -2); ctx.lineTo(16, 0); ctx.closePath(); ctx.fill();
@@ -1746,49 +1487,43 @@
       ctx.fillStyle = '#c92a2a'; ctx.beginPath(); ctx.arc(-11, -5, 2.5, 0, Math.PI * 2); ctx.arc(11, -5, 2.5, 0, Math.PI * 2); ctx.fill();
       if (e.bossId === 'ejojo') { ctx.strokeStyle = '#c92a2a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(11, -18); ctx.lineTo(11, 10); ctx.stroke(); }
     } else if (e.bossId === 'separo') {
-      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#2f82a8';
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 10, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); // white mustache
-      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(11, -6, 7, 0, Math.PI * 2); ctx.stroke(); // monocle
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#2f82a8'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 10, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(11, -6, 7, 0, Math.PI * 2); ctx.stroke();
     } else if (e.bossId === 'jugglenaut') {
       ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#6741d9';
       ctx.beginPath(); ctx.arc(-r * 0.8, -r * 0.5, 14, 0, Math.PI * 2); ctx.arc(r * 0.8, -r * 0.5, 14, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f5d0a9'; ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ff3b52'; ctx.beginPath(); ctx.arc(0, 3, 7, 0, Math.PI * 2); ctx.fill(); // red clown nose
+      ctx.fillStyle = '#ff3b52'; ctx.beginPath(); ctx.arc(0, 3, 7, 0, Math.PI * 2); ctx.fill();
     } else if (e.bossId === 'borara') {
-      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#d65c66';
-      ctx.beginPath(); ctx.roundRect(-r * 0.85, -r * 0.95, r * 1.7, r * 1.9, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#d65c66'; ctx.beginPath(); ctx.roundRect(-r * 0.85, -r * 0.95, r * 1.7, r * 1.9, 12); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(-11, -10, 4, 0, Math.PI * 2); ctx.arc(11, -10, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.fillRect(-15, 6, 30, 8); // wide toothy grin
+      ctx.fillStyle = '#fff'; ctx.fillRect(-15, 6, 30, 8);
     } else if (e.bossId === 'reramos') {
       ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#4252a8';
       ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ff2e4c';
       ctx.beginPath(); ctx.arc(-10, -8, 4.5, 0, Math.PI * 2); ctx.arc(10, -8, 4.5, 0, Math.PI * 2); ctx.arc(-6, -18, 3, 0, Math.PI * 2); ctx.arc(6, -18, 3, 0, Math.PI * 2); ctx.fill();
     } else if (e.bossId === 'vargoba') {
-      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#9c1a2d';
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1b1d2b'; ctx.beginPath(); ctx.arc(0, 12, 18, 0, Math.PI); ctx.fill(); // pirate beard
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(-18, 22); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#9c1a2d'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1b1d2b'; ctx.beginPath(); ctx.arc(0, 12, 18, 0, Math.PI); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(-18, 22); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(12, 8); ctx.lineTo(18, 22); ctx.lineTo(8, 12); ctx.closePath(); ctx.fill();
     } else if (e.bossId === 'kirana') {
-      ctx.fillStyle = '#e03131'; // flowing fiery red hair
-      ctx.beginPath(); ctx.arc(0, -4, r * 1.05, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#d8f5dc';
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e03131'; ctx.beginPath(); ctx.arc(0, -4, r * 1.05, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#d8f5dc'; ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ff3b52'; ctx.beginPath(); ctx.arc(-9, -4, 4.5, 0, Math.PI * 2); ctx.arc(9, -4, 4.5, 0, Math.PI * 2); ctx.fill();
     } else {
-      // Retak'ka Final Boss!
       ctx.fillStyle = '#b9f2ff'; ctx.beginPath(); ctx.arc(0, -8, r * 1.04, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#b2a1c7';
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#b2a1c7'; ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#70f3ff'; ctx.beginPath(); ctx.arc(-13, -6, 6, 0, Math.PI * 2); ctx.arc(13, -6, 6, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
 
   /* =========================================================
-     RENDER LOOP
+     RENDER LOOP (+ Mobile Virtual Thumbstick!)
      ========================================================= */
   function render() {
     ctx.save();
@@ -1806,16 +1541,6 @@
         ctx.fillStyle = chk ? game.stage.gridA : game.stage.gridB;
         ctx.fillRect(x, y, gs, gs);
         if (Math.abs((x * 31 + y * 17) % 11) === 0) { ctx.fillStyle = game.stage.dot; ctx.beginPath(); ctx.arc(x + 48, y + 48, 5, 0, Math.PI * 2); ctx.fill(); }
-      if (touch.active && state === 'playing') {
-      const dx = touch.cx - touch.sx, dy = touch.cy - touch.sy;
-      const dist = Math.min(46, Math.hypot(dx, dy));
-      const ang = Math.atan2(dy, dx);
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(touch.sx, touch.sy, 48, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,203,60,0.75)';
-      ctx.beginPath(); ctx.arc(touch.sx + Math.cos(ang) * dist, touch.sy + Math.sin(ang) * dist, 20, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
       }
     }
 
@@ -1889,6 +1614,42 @@
       ctx.fillStyle = '#ddd'; ctx.fillRect(px - 7, py + 3, 14, 3);
     }
 
+    // Projectiles (soft trails so huge late-game dragons look epic AND readable!)
+    for (const pr of game.projs) {
+      if (pr.trail && pr.trail.length > 1) {
+        const vr = Math.min(28, pr.r);
+        for (let k = 0; k < pr.trail.length; k++) {
+          const tp = pr.trail[k], frac = k / pr.trail.length;
+          ctx.fillStyle = `rgba(170,85,255,${0.12 + frac * 0.36})`;
+          ctx.beginPath(); ctx.arc(tp.x, tp.y, vr * (0.42 + frac * 0.52), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const vr = Math.min(34, pr.r);
+      ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(Math.atan2(pr.vy, pr.vx));
+      ctx.fillStyle = pr.color;
+      if (pr.shape === 'slash') {
+        ctx.strokeStyle = pr.color; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 0, vr, -0.95, 0.95); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      } else if (pr.shape === 'diamond') {
+        ctx.beginPath(); ctx.moveTo(vr * 1.2, 0); ctx.lineTo(0, vr * 0.65); ctx.lineTo(-vr, 0); ctx.lineTo(0, -vr * 0.65); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+      } else if (pr.shape === 'dragon' || pr.shape === 'tiger') {
+        ctx.beginPath(); ctx.ellipse(0, 0, vr * 1.15, vr * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.arc(vr * 0.45, -3.5, 3, 0, Math.PI * 2); ctx.arc(vr * 0.45, 3.5, 3, 0, Math.PI * 2); ctx.fill();
+      } else if (pr.shape === 'frostfire') {
+        ctx.fillStyle = '#ff6a24'; ctx.beginPath(); ctx.arc(0, 0, vr, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = '#66eeff'; ctx.beginPath(); ctx.arc(0, 0, vr, Math.PI, Math.PI * 2); ctx.fill();
+      } else if (pr.shape === 'shield') {
+        ctx.fillStyle = pr.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, vr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (pr.shape === 'donut') {
+        ctx.strokeStyle = pr.color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, vr * 0.75, 0, Math.PI * 2); ctx.stroke();
+      } else { ctx.beginPath(); ctx.arc(0, 0, vr, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+
+    // Draw Player on TOP of projectiles so you never lose sight of your hero!
     drawCharacterSprite(ctx, game.char.id, game.player.x, game.player.y, 1.12, game.player.facingX, game.player.bob, game.player.moving, game.player.hitFlash > 0, game.boboiboyForm);
 
     for (const b of game.beams) {
@@ -1906,38 +1667,6 @@
       ctx.stroke(); ctx.restore();
     }
 
-    for (const pr of game.projs) {
-      if (pr.trail && pr.trail.length > 1) {
-        for (let k = 0; k < pr.trail.length; k++) {
-          const tp = pr.trail[k], frac = k / pr.trail.length;
-          ctx.fillStyle = `rgba(170,85,255,${0.12 + frac * 0.35})`;
-          ctx.beginPath(); ctx.arc(tp.x, tp.y, Math.min(34, pr.r) * (0.45 + frac * 0.55), 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(Math.atan2(pr.vy, pr.vx));
-      ctx.fillStyle = pr.color;
-      if (pr.shape === 'slash') {
-        ctx.strokeStyle = pr.color; ctx.lineWidth = 6; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(0, 0, pr.r, -0.95, 0.95); ctx.stroke();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-      } else if (pr.shape === 'diamond') {
-        ctx.beginPath(); ctx.moveTo(pr.r * 1.2, 0); ctx.lineTo(0, pr.r * 0.65); ctx.lineTo(-pr.r, 0); ctx.lineTo(0, -pr.r * 0.65); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-      } else if (pr.shape === 'dragon' || pr.shape === 'tiger') {
-        ctx.beginPath(); ctx.ellipse(0, 0, pr.r * 1.2, pr.r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.arc(pr.r * 0.45, -3.5, 3, 0, Math.PI * 2); ctx.arc(pr.r * 0.45, 3.5, 3, 0, Math.PI * 2); ctx.fill();
-      } else if (pr.shape === 'frostfire') {
-        ctx.fillStyle = '#ff6a24'; ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI); ctx.fill();
-        ctx.fillStyle = '#66eeff'; ctx.beginPath(); ctx.arc(0, 0, pr.r, Math.PI, Math.PI * 2); ctx.fill();
-      } else if (pr.shape === 'shield') {
-        ctx.fillStyle = pr.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else if (pr.shape === 'donut') {
-        ctx.strokeStyle = pr.color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, pr.r * 0.75, 0, Math.PI * 2); ctx.stroke();
-      } else { ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
-    }
-
     for (const ep of game.enemyProjs) {
       ctx.fillStyle = ep.color; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
@@ -1951,6 +1680,7 @@
     }
     ctx.globalAlpha = 1; ctx.restore();
 
+    // Off-screen Chest pointer arrows
     for (const ch of game.chests) {
       const dx = ch.x - game.camX, dy = ch.y - game.camY;
       if (Math.abs(dx) > W / 2 - 20 || Math.abs(dy) > H / 2 - 20) {
@@ -1960,10 +1690,23 @@
         ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, -8); ctx.lineTo(-8, 8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       }
     }
+
+    // Floating virtual thumbstick for mobile/touch play!
+    if (touch.active && state === 'playing') {
+      const dx = touch.cx - touch.sx, dy = touch.cy - touch.sy;
+      const dist = Math.min(46, Math.hypot(dx, dy));
+      const ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(touch.sx, touch.sy, 48, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,203,60,0.78)';
+      ctx.beginPath(); ctx.arc(touch.sx + Math.cos(ang) * dist, touch.sy + Math.sin(ang) * dist, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   }
 
   /* =========================================================
-     HUD, SHOP & SELECTORS
+     HUD, SHOP, SELECTORS & SUPABASE AUTH UI
      ========================================================= */
   function fmtTime(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`; }
 
@@ -1980,8 +1723,7 @@
 
     const fb = document.getElementById('formBadge');
     if (game.char.id === 'boboiboy' && WEAPONS[game.boboiboyForm]) {
-      fb.classList.remove('hidden');
-      fb.textContent = `${WEAPONS[game.boboiboyForm].icon} ${WEAPONS[game.boboiboyForm].name}`;
+      fb.classList.remove('hidden'); fb.textContent = `${WEAPONS[game.boboiboyForm].icon} ${WEAPONS[game.boboiboyForm].name}`;
     } else fb.classList.add('hidden');
 
     const readyIds = new Set();
@@ -1990,8 +1732,7 @@
       else { readyIds.add(ev.aId); readyIds.add(ev.bId); }
     }
     document.getElementById('weaponSlots').innerHTML = game.weapons.map(w => {
-      const d = WEAPONS[w.id];
-      const cls = d.tier === 3 ? 'tier3' : (d.tier === 2 ? 'tier2' : '');
+      const d = WEAPONS[w.id], cls = d.tier === 3 ? 'tier3' : (d.tier === 2 ? 'tier2' : '');
       return `<div class="slot ${cls}" title="${d.name} Lv.${w.lv}">${d.icon}<span class="lv">${w.lv}</span>${readyIds.has(w.id) ? '<span class="evo-dot"></span>' : ''}</div>`;
     }).join('');
     document.getElementById('passiveSlots').innerHTML = game.passives.map(pa => `<div class="slot" title="${PASSIVES[pa.id].name}">${PASSIVES[pa.id].icon}<span class="lv">${pa.lv}</span></div>`).join('');
@@ -2027,7 +1768,7 @@
     AudioFX.unlock();
     game = freshGame(selectedCharId, selectedStageId, selectedElementId);
     state = 'playing';
-    ['startScreen', 'levelModal', 'chestModal', 'pauseModal', 'endModal', 'banner', 'shopModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['startScreen', 'levelModal', 'chestModal', 'pauseModal', 'endModal', 'banner', 'shopModal', 'authModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
     ['xpWrap', 'hud'].forEach(id => document.getElementById(id).classList.remove('hidden'));
     showBanner(game.char.id === 'boboiboy' ? `BoBoiBoy ${WEAPONS[selectedElementId].name}! Evolve at Lv.5 & Lv.10!` : `Go ${game.char.name}! Unlimited Upgrades Enabled!`, 3.4);
     updateHUD();
@@ -2045,8 +1786,7 @@
   }
 
   function buildElementBar() {
-    const box = document.getElementById('elemBox');
-    box.classList.toggle('hidden', selectedCharId !== 'boboiboy');
+    document.getElementById('elemBox').classList.toggle('hidden', selectedCharId !== 'boboiboy');
     const row = document.getElementById('elemRow'); row.innerHTML = '';
     for (const el of ELEMENTS) {
       const b = document.createElement('button');
@@ -2090,8 +1830,7 @@
     }
     grid.querySelectorAll('canvas.char-preview').forEach(cv => {
       const cctx = cv.getContext('2d'); cctx.clearRect(0, 0, 56, 56);
-      const fk = cv.dataset.char === 'boboiboy' ? selectedElementId : 'default';
-      drawCharacterSprite(cctx, cv.dataset.char, 28, 36, 1.05, 1, 0, false, false, fk);
+      drawCharacterSprite(cctx, cv.dataset.char, 28, 36, 1.05, 1, 0, false, false, cv.dataset.char === 'boboiboy' ? selectedElementId : 'default');
     });
   }
 
@@ -2099,8 +1838,7 @@
     document.getElementById('shopCoins').textContent = save.coins;
     const grid = document.getElementById('shopGrid'); grid.innerHTML = '';
     for (const u of SHOP_UPGRADES) {
-      const lv = save.upgrades[u.id] || 0;
-      const cost = Math.round(u.base * Math.pow(1.38, lv));
+      const lv = save.upgrades[u.id] || 0, cost = Math.round(u.base * Math.pow(1.38, lv));
       const div = document.createElement('div'); div.className = 'shop-item';
       div.innerHTML = `<div class="sh-top"><span class="sh-name">${u.icon} ${u.name}</span><span class="sh-lv">Lv ${lv} (∞)</span></div><div class="sh-desc">${u.desc}</div><button class="buy-btn" ${save.coins < cost ? 'disabled' : ''}>Buy • 🪙 ${cost}</button>`;
       div.querySelector('button').onclick = () => {
@@ -2111,6 +1849,67 @@
       grid.appendChild(div);
     }
     document.getElementById('shopModal').classList.remove('hidden');
+  }
+
+  // --- Supabase Cloud Auth UI ---
+  function refreshAuthUI() {
+    const lbl = document.getElementById('acctLabel');
+    const fw = document.getElementById('authFormWrap');
+    const lw = document.getElementById('authLoggedWrap');
+    if (sbUser) {
+      const name = sbUser.user_metadata?.display_name || sbUser.email?.split('@')[0] || 'Hero';
+      lbl.textContent = name;
+      document.getElementById('loggedEmail').textContent = `${name} (${sbUser.email})`;
+      fw.classList.add('hidden'); lw.classList.remove('hidden');
+    } else {
+      lbl.textContent = 'Sign In';
+      fw.classList.remove('hidden'); lw.classList.add('hidden');
+    }
+  }
+  const setAuthMsg = (m, col = '#ffe066') => { const el = document.getElementById('authStatus'); el.style.color = col; el.textContent = m; };
+
+  document.getElementById('openAuthBtn').onclick = () => {
+    AudioFX.unlock(); refreshAuthUI();
+    setAuthMsg(sb ? '' : 'Paste your Supabase URL & anon key at the top of <script> first!', '#ff922b');
+    document.getElementById('authModal').classList.remove('hidden');
+  };
+  document.getElementById('closeAuthBtn').onclick = () => document.getElementById('authModal').classList.add('hidden');
+  document.getElementById('signupBtn').onclick = async () => {
+    if (!sb) return setAuthMsg('Supabase keys missing in index.html!', '#ff4b5c');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value;
+    const display_name = document.getElementById('authName').value.trim() || email.split('@')[0];
+    if (!email || password.length < 6) return setAuthMsg('Enter email & password (6+ chars).', '#ff922b');
+    setAuthMsg('Creating account...');
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name } } });
+    if (error) return setAuthMsg(error.message, '#ff4b5c');
+    sbUser = data.user;
+    if (data.session) { await pullSaveFromCloud(); refreshAuthUI(); setAuthMsg('Account created & coins synced! 🎉', '#45e082'); }
+    else setAuthMsg('Check your email to confirm, then Sign In!', '#45e082');
+  };
+  document.getElementById('loginBtn').onclick = async () => {
+    if (!sb) return setAuthMsg('Supabase keys missing in index.html!', '#ff4b5c');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value;
+    if (!email || !password) return setAuthMsg('Enter your email & password.', '#ff922b');
+    setAuthMsg('Signing in...');
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return setAuthMsg(error.message, '#ff4b5c');
+    sbUser = data.user; await pullSaveFromCloud(); refreshAuthUI();
+    setAuthMsg(`Welcome back! Synced 🪙 ${save.coins} coins!`, '#45e082');
+  };
+  document.getElementById('syncNowBtn').onclick = async () => {
+    setAuthMsg('Syncing...'); await pullSaveFromCloud();
+    setAuthMsg(`Synced! 🪙 ${save.coins} coins saved.`, '#45e082');
+  };
+  document.getElementById('logoutBtn').onclick = async () => {
+    if (sb) await sb.auth.signOut();
+    sbUser = null; refreshAuthUI(); setAuthMsg('Logged out.', '#aab3cc');
+  };
+  if (sb) {
+    sb.auth.getSession().then(async ({ data }) => {
+      if (data?.session?.user) { sbUser = data.session.user; await pullSaveFromCloud(); refreshAuthUI(); }
+    });
   }
 
   buildStageBar();
@@ -2148,5 +1947,3 @@
 </script>
 </body>
 </html>
-```
-
