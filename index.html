@@ -274,18 +274,25 @@ Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), te
   .auth-status { font-size: 0.82rem; min-height: 1.2em; color: #ffe066; text-align: center; }
 
   @media (max-width: 720px) {
-    .hud-top { gap: 4px; }
-    .hp-bar { width: 126px; height: 13px; }
-    .pill { padding: 3px 7px; font-size: 0.72rem; }
-    #timer { font-size: 0.95rem; padding: 3px 9px; }
-    #eraBadge { font-size: 0.62rem; }
-    .slot { width: 30px; height: 30px; font-size: 0.88rem; }
-    .slots { max-width: 185px; gap: 3px; }
-    .char-grid { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
-    .elem-btn { min-width: 94px; padding: 5px 7px; font-size: 0.7rem; }
+    #hud { padding: calc(env(safe-area-inset-top) + 8px) 8px 10px; }
+    .hud-top { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: start; }
+    .hud-top > div:nth-child(2) {
+      grid-column: 1 / -1; order: -1;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .hp-bar { width: 118px; height: 13px; }
+    .pill { padding: 3px 6px; font-size: 0.68rem; }
+    #timer { font-size: 0.88rem; padding: 2px 10px; }
+    #eraBadge { font-size: 0.64rem; margin-top: 0; }
+    #formBadge { font-size: 0.64rem; }
+    .icon-btn { width: 30px; height: 30px; font-size: 0.85rem; }
+    .slot { width: 29px; height: 29px; font-size: 0.85rem; }
+    .slots { max-width: 190px; gap: 3px; }
+    .char-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .elem-btn { min-width: 92px; padding: 5px 7px; font-size: 0.7rem; }
     .modal-card { padding: 14px; }
     .choice-list { grid-template-columns: 1fr; }
-    #banner { top: 88px; font-size: 0.82rem; padding: 5px 18px; }
+    #banner { top: 138px; font-size: 0.78rem; padding: 5px 14px; width: 92vw; }
   }
 </style>
 </head>
