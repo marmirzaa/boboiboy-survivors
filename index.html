@@ -1,33 +1,3 @@
-
-### My Game Designer POV: What Makes a Survivors Game Truly Fun
-Your instincts are **spot on**! Here is why every single change you suggested makes the game way more enjoyable:
-
-1. **Power caps > unlimited upgrades:** Unlimited upgrades turn every run into the same chaotic screen-blur. Capping moves at **Lv.5** forces *real choices* ("Do I max *Balingan Keris* for defense, or rush *Halilintar* to unlock *Hujan Halilintar*?").
-2. **Real danger makes power feel earned:** When enemies can actually corner you (and **Swarm Waves** close in around you), finally evolving into **Halilintar** and wiping the ring feels *amazing*.
-3. **Rarity creates excitement:** When chests drop less often, seeing one drop—and watching a **gacha roulette spin** slow down before hitting a **5× JACKPOT**—delivers genuine hype!
-4. **The Magnet vacuum rush:** Leaving piles of XP gems behind during a boss fight, then grabbing a rare **Magnet** and hearing *ding-ding-ding-ding* as the whole map flies into you for 3 level-ups in a row is pure Vampire Survivors magic.
-5. **Coins always saved on death:** Losing a tough run feels motivating (not frustrating) when every Koko Coin you earned still counts toward **Tok Aba's Shop** and unlocks!
-
-*(Also note: I kept the **exact live Supabase config** and our previous **on-screen targeting**, **weapon-hit impact sounds**, **mobile thumbstick**, and **smooth animations**.)*
-
----
-
-### What's New in This Version
-- **No Unlimited Upgrades (Balanced Lv.5 Cap):** Every move & passive caps at **Lv.5** (`MAX`). Once maxed, chests/level-ups grant bonus coins or healing!
-- **Full BoBoiBoy Petir → Halilintar Moveset** *(directly from your Malay list!)*:
-  - **Petir (T1):** *Keris Petir*, *Tusukan Kilat*, *Sambaran Petir*, *Balingan Keris Petir* (boomerang!), *Pelindung Petir* (blocks enemy bullets!), *Gerakan Kilat* (speed boost!)
-  - **Halilintar (T2 — unlocked once `Keris Petir` hits Lv.5!):** *Pedang Halilintar*, *Tusukan Seribu Halilintar*, *Pedang Mega Halilintar*, *Tombak Halilintar* (exploding spear!), *Bola Kilat* (electric trap orb!), *Sambaran Mega Halilintar* (giant sky pillar!), *Hujan Halilintar* (raining red swords!), *Pusaran Halilintar* (pulling electric vortex!), *Kilauan Halilintar* (blinding stun flash!), *Pelindung Halilintar* (upgraded bullet barrier!)
-  - **Combo / Fusion Moves:** *Pusaran Taufan Halilintar* (Halilintar + Angin), *Belut Air Halilintar* (Halilintar + Air), and *BoBoiBoy Supra* (Halilintar + Cahaya)!
-  - *(All other 6 elements & heroes also follow the crisp Lv.5 cap + Tier 2 evolution structure — we can expand their full Malay movesets next, one by one!)*
-- **Chest Gacha Roulette Animation:** Spinning rarity strip (**COMMON 1×** / **SUPER 3×** / **JACKPOT 5×!**) that slows down with ticking audio, flashes on impact, plays fanfare, reveals cards one-by-one, and includes a **Skip** button!
-- **Rare Magnet Drop (`🧲`):** Absorbs **every XP gem, coin, and food pickup** on the entire map straight into you!
-- **Lower Chest Probability:** Random chest spawns slowed (`~115–150s`), elite chest chance lowered (`72% → 22%`), bosses still guarantee a reward chest.
-- **Amped-Up Difficulty + Encircling Swarm Waves:** Stronger/faster enemies, tighter i-frames, **⚠️ SWARM WAVE!** rings every 45s.
-- **Guaranteed Coin Saving:** Coins bank safely on **Death**, **Victory**, **Quit**, **and Boss Kills** (using `coinsBanked` so coins are never lost *or* double-counted!).
-
-Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), test locally, then upload to GitHub:
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -74,7 +44,9 @@ Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), te
     font-size: clamp(1.85rem, 4.5vw, 3.1rem); font-weight: 900; letter-spacing: 1px;
     text-transform: uppercase; text-align: center; margin: 2px 0 2px;
     background: linear-gradient(180deg, #ffe97a 0%, #ff8c1a 55%, #ff2e3a 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 5px 14px rgba(255, 60, 20, 0.5));
   }
   .subtitle { margin: 0 0 10px; color: #ffd99a; font-weight: 600; font-size: 0.9rem; text-align: center; }
@@ -443,9 +415,61 @@ Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), te
   </div>
 </div>
 
+<!-- Load procedural weapons before the main game loop -->
+<script src="weapon.js"></script>
 <script>
 (() => {
   'use strict';
+
+/**
+ * Draws a BoBoiBoy weapon model if a matching procedural renderer exists.
+ * Returns true if drawn, or false so your code can fall back to the default icon/circle.
+ */
+function drawProceduralWeapon(ctx, idOrName, x, y, angle, time, opts = {}) {
+  if (typeof BoBoiBoyWeapons === 'undefined') return false;
+  const key = String(idOrName || '').toLowerCase();
+  const scale = opts.scale ?? 1;
+  const radius = opts.radius ?? 22;
+
+  // Petir / Halilintar blades & spears
+  if (key.includes('petir') || key.includes('halilintar') || key.includes('thunder')) {
+    if (key.includes('tombak')) {
+      BoBoiBoyWeapons.drawThunderBlade(ctx, x, y, angle, time, scale * 1.25);
+    } else if (key.includes('mega') || key.includes('hujan')) {
+      BoBoiBoyWeapons.drawThunderBlade(ctx, x, y, angle, time, scale * 1.4);
+    } else {
+      BoBoiBoyWeapons.drawThunderBlade(ctx, x, y, angle, time, scale);
+    }
+    return true;
+  }
+
+  // Fire / Blaze / Nova
+  if (key.includes('api') || key.includes('blaze') || key.includes('fire') || key.includes('nova')) {
+    BoBoiBoyWeapons.drawFireChakram(ctx, x, y, time, radius);
+    return true;
+  }
+
+  // Water / Ice / Blizzard
+  if (key.includes('ais') || key.includes('ice') || key.includes('blizz') || key.includes('air')) {
+    BoBoiBoyWeapons.drawBlizzooka(ctx, x, y, angle, time, scale);
+    return true;
+  }
+
+  // Earth / Quake
+  if (key.includes('tanah') || key.includes('gempa') || key.includes('quake')) {
+    const slam = opts.progress ?? ((time * 1.5) % 1);
+    BoBoiBoyWeapons.drawQuakeFist(ctx, x, y, angle, slam, scale);
+    return true;
+  }
+
+  // Leaf / Thorn
+  if (key.includes('daun') || key.includes('duri') || key.includes('leaf') || key.includes('thorn')) {
+    BoBoiBoyWeapons.drawLeafShuriken(ctx, x, y, time, radius);
+    return true;
+  }
+
+  return false;
+}
 
   /* =========================================================
      SUPABASE CONFIG (Preserved from your live site!)
@@ -1099,6 +1123,7 @@ Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), te
       x: origin.x, y: origin.y, life: 1.6, pierce: 1, r: 9, color: d.color,
       dmg, homing: false, explode: 0, slow: 0, transmute: false, boomerang: false,
       shape: 'orb', fam, spin: Math.random() * 6, trail: [], hitSet: new Set(), ...opts
+      
     });
 
     // --- ⚡ PETIR & HALILINTAR MOVESET ---
@@ -1693,29 +1718,43 @@ Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), te
       if (tn.life <= 0) game.tornadoes.splice(i, 1);
     }
 
-    // Projectiles (with Boomerang Keris Petir return!)
+        // Projectiles (with Boomerang Keris Petir return!)
     for (let i = game.projs.length - 1; i >= 0; i--) {
-      const pr = game.projs[i]; pr.life -= dt; pr.spin += dt * 12;
+      const pr = game.projs[i];
+      pr.life -= dt;
+      pr.spin += dt * 12;
+
       if (pr.boomerang) {
         pr.age += dt;
         if (pr.age > 0.42) {
           const dx = p.x - pr.x, dy = p.y - pr.y, d = Math.hypot(dx, dy) || 1;
-          pr.vx = damp(pr.vx, (dx / d) * 520, 7, dt); pr.vy = damp(pr.vy, (dy / d) * 520, 7, dt);
+          pr.vx = damp(pr.vx, (dx / d) * 520, 7, dt);
+          pr.vy = damp(pr.vy, (dy / d) * 520, 7, dt);
           if (d < 22) pr.life = 0;
         }
       }
-      if (pr.trail) { pr.trail.push({ x: pr.x, y: pr.y }); if (pr.trail.length > (pr.shape === 'dragon' || pr.shape === 'eel' ? 12 : 6)) pr.trail.shift(); }
+
+      if (pr.trail) {
+        pr.trail.push({ x: pr.x, y: pr.y });
+        if (pr.trail.length > (pr.shape === 'dragon' || pr.shape === 'eel' ? 12 : 6)) pr.trail.shift();
+      }
+
       if (pr.homing) {
         const t = findNearest(pr.x, pr.y, 440, pr.hitSet, true);
-        if (t) { const spd = Math.hypot(pr.vx, pr.vy), ta = Math.atan2(t.y - pr.y, t.x - pr.x); pr.vx = damp(pr.vx, Math.cos(ta) * spd, 7, dt); pr.vy = damp(pr.vy, Math.sin(ta) * spd, 7, dt); }
+        if (t) {
+          const spd = Math.hypot(pr.vx, pr.vy), ta = Math.atan2(t.y - pr.y, t.x - pr.x);
+          pr.vx = damp(pr.vx, Math.cos(ta) * spd, 7, dt);
+          pr.vy = damp(pr.vy, Math.sin(ta) * spd, 7, dt);
+        }
       }
-      pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+
       for (const e of game.enemies) {
         if (e.dead || (!pr.boomerang && pr.hitSet.has(e))) continue;
         if (Math.hypot(e.x - pr.x, e.y - pr.y) <= e.r + pr.r) {
-          if (pr.boomerang) {
-            if (pr.hitSet.has(e) && pr.age < 0.5) continue;
-          }
+          if (pr.boomerang && pr.hitSet.has(e) && pr.age < 0.5) continue;
           pr.hitSet.add(e);
           const spd = Math.hypot(pr.vx, pr.vy) || 1;
           damageEnemy(e, pr.dmg, (pr.vx / spd) * 10, (pr.vy / spd) * 10, pr.color, pr.transmute, pr.fam);
@@ -1732,6 +1771,7 @@ Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), te
           if (!pr.boomerang && --pr.pierce <= 0) { pr.life = 0; break; }
         }
       }
+
       if (pr.life <= 0) game.projs.splice(i, 1);
     }
 
@@ -1988,6 +2028,33 @@ Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), te
      RENDER LOOP
      ========================================================= */
   function render() {
+        for (const pr of game.projs) {
+      const angle = Math.atan2(pr.vy || 0, pr.vx || 1);
+      const timeNow = (typeof game !== 'undefined' && typeof game.time === 'number')
+        ? game.time
+        : performance.now() / 1000;
+
+      const drew = (typeof drawProceduralWeapon === 'function') && drawProceduralWeapon(
+        ctx,
+        pr.shape || pr.weaponId || pr.id || pr.name,
+        pr.x,
+        pr.y,
+        angle,
+        timeNow,
+        {
+          radius: pr.r || 18,
+          scale: Math.max(0.8, (pr.r || 14) / 14)
+        }
+      );
+
+      if (!drew) {
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, pr.r || 8, 0, Math.PI * 2);
+        ctx.fillStyle = pr.color || '#ffe066';
+        ctx.fill();
+      }
+    }
+
     ctx.save();
     ctx.fillStyle = game ? game.stage.bg : STAGES[0].bg;
     ctx.fillRect(0, 0, W, H);
@@ -2450,4 +2517,3 @@ Replace your **`index.html`** with this complete file, save (**`Ctrl + S`**), te
 </script>
 </body>
 </html>
-```
